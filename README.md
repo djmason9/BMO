@@ -66,7 +66,7 @@ device on the same network. No hotspot step is needed.
   the page adds it.
 - **Home-screen icon:** served from `/apple-touch-icon.png`.
 
-**BMO voice on the phone:**
+**BMO voice on the phone: https://fish.audio/app/billing/**
 
 - Tap **Voice key** once and paste your Fish Audio key (`sk-fish-...`). It's saved in that phone's browser
   only, never on the board, so others on your WiFi can't read it.
