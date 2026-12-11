@@ -1,5 +1,13 @@
 # BMO
 
+<p align="center">
+  <img src="images/faces/smile.png" alt="Smile face" width="150">
+  <img src="images/faces/love.png" alt="Love face" width="150">
+  <img src="images/faces/laugh.png" alt="Laugh face" width="150">
+  <img src="images/faces/excited.png" alt="Excited face" width="150">
+  <img src="images/faces/silly.png" alt="Silly face" width="150">
+</p>
+
 A little animated BMO-style face for the **Waveshare ESP32-C6-LCD-1.47** (ST7789, 320x172 landscape).
 The face blinks, looks around and switches between expressions on its own. Every 30 seconds it plays a
 Quick Draw cowboy duel. A mood LED changes colour to match the face.
@@ -14,6 +22,7 @@ Quick Draw cowboy duel. A mood LED changes colour to match the face.
 | `talk.h` | Talking: turns text into lip-sync mouth shapes (captions optional, off by default) |
 | `web.h` | WiFi setup and the phone control page |
 | `secrets.h` | Your WiFi and Fish Audio API key. Not in git; copy `secrets.example.h` to make it |
+| `images/faces/` | Face pictures used in this README |
 | `platformio.ini` | PlatformIO build settings (pioarduino, Arduino core 3.x, GFX Library for Arduino 1.6.9) |
 
 ## Build and flash
@@ -141,21 +150,15 @@ Once the speaker is in, the mouth will follow the loudness of the BMO voice inst
 
 ## Expressions
 
-| Key | Expression | Key | Expression |
-|---|---|---|---|
-| `0` | Neutral | `D` | Angry (gritted teeth) |
-| `1` | Smile | `E` | Shocked |
-| `2` | Happy | `F` | Whistle |
-| `3` | Content | `H` | Skeptical |
-| `4` | Surprised | `I` | Cry |
-| `5` | Smirk | `J` | Nervous |
-| `6` | Sad | `K` | Excited (star eyes) |
-| `7` | Sleepy | `L` | Silly (one eye shut, tongue) |
-| `8` | Wink | `M` | Delight (dome mouth) |
-| `9` | Love (heart eyes) | `N` | Grin (with tongue) |
-| `A` | Laugh | `O` | Cheer (top and bottom teeth) |
-| `B` | Dizzy | `P` | Scared (tremble marks) |
-| `C` | Meh | | |
+The code under each face is the serial key that shows it.
+
+| | | | | |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="images/faces/neutral.png" alt="Neutral face" width="150"><br>`0` Neutral | <img src="images/faces/smile.png" alt="Smile face" width="150"><br>`1` Smile | <img src="images/faces/happy.png" alt="Happy face" width="150"><br>`2` Happy | <img src="images/faces/content.png" alt="Content face" width="150"><br>`3` Content | <img src="images/faces/surprised.png" alt="Surprised face" width="150"><br>`4` Surprised |
+| <img src="images/faces/smirk.png" alt="Smirk face" width="150"><br>`5` Smirk | <img src="images/faces/sad.png" alt="Sad face" width="150"><br>`6` Sad | <img src="images/faces/sleepy.png" alt="Sleepy face" width="150"><br>`7` Sleepy | <img src="images/faces/wink.png" alt="Wink face" width="150"><br>`8` Wink | <img src="images/faces/love.png" alt="Love face" width="150"><br>`9` Love (heart eyes) |
+| <img src="images/faces/laugh.png" alt="Laugh face" width="150"><br>`A` Laugh | <img src="images/faces/dizzy.png" alt="Dizzy face" width="150"><br>`B` Dizzy | <img src="images/faces/meh.png" alt="Meh face" width="150"><br>`C` Meh | <img src="images/faces/angry.png" alt="Angry face" width="150"><br>`D` Angry (gritted teeth) | <img src="images/faces/shocked.png" alt="Shocked face" width="150"><br>`E` Shocked |
+| <img src="images/faces/whistle.png" alt="Whistle face" width="150"><br>`F` Whistle | <img src="images/faces/skeptical.png" alt="Skeptical face" width="150"><br>`H` Skeptical | <img src="images/faces/cry.png" alt="Cry face" width="150"><br>`I` Cry | <img src="images/faces/nervous.png" alt="Nervous face" width="150"><br>`J` Nervous | <img src="images/faces/excited.png" alt="Excited face" width="150"><br>`K` Excited (star eyes) |
+| <img src="images/faces/silly.png" alt="Silly face" width="150"><br>`L` Silly (one eye shut, tongue) | <img src="images/faces/delight.png" alt="Delight face" width="150"><br>`M` Delight (dome mouth) | <img src="images/faces/grin.png" alt="Grin face" width="150"><br>`N` Grin (with tongue) | <img src="images/faces/cheer.png" alt="Cheer face" width="150"><br>`O` Cheer (top and bottom teeth) | <img src="images/faces/scared.png" alt="Scared face" width="150"><br>`P` Scared (tremble marks) |
 
 The face background colour is the first value in the MINT row of `FACE_THEMES` in `face.h`.
 It is currently RGB 215, 255, 220.
