@@ -23,7 +23,6 @@ Quick Draw duel between two 8-bit Abe Lincolns, Rebecca and Darren. A mood LED c
 | `audio.h` | Speaker: plays sound through the MAX98357A I2S amp |
 | `talk.h` | Talking: turns text into lip-sync mouth shapes (captions optional, off by default) |
 | `web.h` | WiFi setup and the phone control page |
-| `secrets.h` | Optional: your Fish Audio API key for the README test command (WiFi is set up from the phone). Not in git; copy `secrets.example.h` to make it |
 | `images/faces/` | Face pictures used in this README |
 | `platformio.ini` | PlatformIO build settings (pioarduino, Arduino core 3.x, GFX Library for Arduino 1.6.9) |
 
@@ -87,7 +86,7 @@ From `bmo-case.sc` (and `bmo-heart-no-notch.stl`): case, back lid, speaker panel
 
 ## Phone control page (WiFi)
 
-WiFi is set up from your phone, not built into the firmware (`secrets.h` has no WiFi in it).
+WiFi is set up from your phone, not built into the firmware.
 
 **First time (or a new WiFi):**
 
@@ -581,17 +580,17 @@ in flash. They would play instantly with no internet, for automatic reactions li
 ### Fish Audio setup
 
 - Create an API key on fish.audio under API keys (developer settings). It starts with `sk-fish-`.
-- Put it in `secrets.h` as `#define FISH_API_KEY "..."`. That file is in `.gitignore`.
+- Paste it into the phone page (gear → BMO voice). It's kept only in that phone's browser storage, never on the board.
 - Only use the official API key. **Don't** use the bearer token from the fish.audio website's network requests;
   that's your login session.
 - Each sentence uses Fish Audio credits.
 - The BMO voice is a community clone of a real voice actor. Keep it to this personal gadget and check the
   model's terms before sharing recordings.
 
-Test the voice from a Mac (it plays through the Mac speakers):
+Test the voice from a Mac (it plays through the Mac speakers). Paste the key when asked; it isn't saved:
 
 ```sh
-FISH_API_KEY=$(sed -nE 's/^#define FISH_API_KEY "(.*)"/\1/p' secrets.h)
+read -rs "FISH_API_KEY?Fish key: "; echo
 curl -sS https://api.fish.audio/v1/tts \
   -H "Authorization: Bearer $FISH_API_KEY" -H "Content-Type: application/json" -H "model: s3-pro" \
   -d '{"text":"Hi friend! Who wants to play video games?","reference_id":"323847d4c5394c678e5909c2206725f6","format":"wav","sample_rate":16000}' \
