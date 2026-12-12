@@ -27,6 +27,58 @@ Quick Draw duel between two 8-bit Abe Lincolns, Rebecca and Darren. A mood LED c
 | `images/faces/` | Face pictures used in this README |
 | `platformio.ini` | PlatformIO build settings (pioarduino, Arduino core 3.x, GFX Library for Arduino 1.6.9) |
 
+## Materials
+
+### Electronics
+
+| Qty | Part | Notes |
+|---|---|---|
+| 1 | **Waveshare ESP32-C6-LCD-1.47** | The brain and the **screen**: the board has a built-in 1.47" 172x320 ST7789 IPS display, WiFi, a USB-C port and a BOOT button |
+| 1 | **MAX98357A I2S amp** | Adafruit #3006, SparkFun DEV-14809 or a clone, about $3–8. See [Speaker amp](#speaker-amp) |
+| 1 | **Speaker**, R0812R21AS (or any small 8 Ω, ≤1 W) | Small phone loudspeaker with gold spring tabs; reads about 6–8 Ω on a multimeter |
+| 1 | **WS2812B / SK6812 mini LED** (single, on a small PCB) | The external mood LED on GPIO 18 |
+| 1 | **330 Ω resistor** (300–470 Ω is fine) | In the LED data wire, close to the LED |
+| 1 | 1N4148 diode (optional) | In the LED 5 V wire, only if the LED flickers or stays dark |
+| 1 | **USB-C socket breakout** | For the external USB-C port on the case (data + power) |
+| 2 | 5.1 kΩ resistors (only if the breakout lacks them) | CC1 and CC2 to GND; most breakouts already have them (marked "512") |
+
+### Magnets
+
+The back lid is held on by 8 neodymium disc magnets, one in each corner of the case and one in each corner
+of the lid (sizes from `bmo-case.sc`):
+
+| Qty | Size | Where |
+|---|---|---|
+| 4 | **4 mm × 3 mm** disc | Case corners ("Magnet Case TL/TR/BL/BR") |
+| 4 | **5 mm × 1.5 mm** disc (pockets are 5.2 × 1.6 mm) | Back lid corners ("Magnet Lid TL/TR/BL/BR") |
+
+- Check the polarity before gluing: hold each lid magnet over its case magnet so they **attract**, then glue
+  both in that way round.
+- A drop of super glue (CA) or epoxy in each pocket holds them.
+
+### Wire and supplies
+
+| Item | Notes |
+|---|---|
+| **Hook-up wire, 26–30 AWG** | Silicone-insulated stranded is easiest to route inside the case. About 1 m total in a few colours (red 5V/3V3, black GND, others for signals) |
+| Heat-shrink tubing | Small (1.5–2 mm) for the resistor and diode joints |
+| Solder and a fine-tip iron | Be quick on the speaker's spring tabs: their plastic frame melts easily |
+| Super glue or epoxy | For the magnets |
+
+Wire lengths and runs:
+
+| Run | Wires | Notes |
+|---|---|---|
+| Board → amp | 6 (BCLK, LRC, DIN, 3V3, GAIN, GND) | GAIN can jumper from Vin on the amp |
+| Amp → speaker | 2 | From the screw terminal + / −; never to GND |
+| Board → mood LED | 3 (GPIO 18, 5V, GND) | Resistor in the data wire |
+| Board → USB-C socket | 4 (D−, D+, VBUS, GND) | Keep D− / D+ short (a few cm) and twisted together |
+
+### Printed parts
+
+From `bmo-case.sc` (and `bmo-heart-no-notch.stl`): case, back lid, speaker panel, lens, D-pad, buttons
+(A, B, diamond), shoulders, arms and legs.
+
 ## Build and flash
 
 ```sh
