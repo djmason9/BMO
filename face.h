@@ -148,6 +148,7 @@ enum FaceExpr
   EXPR_CHEER,     // dot eyes + open mouth, top and bottom teeth
   EXPR_SCARED,    // tall eyes, tremble marks, arched mouth
   EXPR_ASLEEP,    // eyes shut, small breathing mouth, floating Zzz (bedtime; never picked at random)
+  EXPR_HORROR,    // "D:" - the whole screen becomes a giant sideways D: emoticon (drawn by faceDrawHorror)
   EXPR_COUNT
 };
 
@@ -181,6 +182,8 @@ static const FaceExprDef FACE_EXPRESSIONS[EXPR_COUNT] = {
   /* CHEER     */ {{16, 22, 1.0f, 1.0f, 0.0f,  0.0f,  18, 3, -0.2f, 1.15f,0.0f, 0,  0,  0,  0, 0, 1, 1, 0, 0}, SHAPE_PILL,  SHAPE_PILL},
   /* SCARED    */ {{16, 34, 1.0f, 1.0f, 0.0f,  0.0f,  22, 7, -2.2f, 0.45f, 0.0f, 0,  2,  0,  0, 0, 0, 0, 0, 1}, SHAPE_PILL,  SHAPE_PILL},
   /* ASLEEP    */ {{16, 22, 1.0f, 1.0f, 0.0f,  0.0f,  8,  3, 0.0f,  0.25f, 0.5f, 0,  0,  0}, SHAPE_CLOSED,  SHAPE_CLOSED},
+  // HORROR is drawn by faceDrawHorror; these params only matter for gliding out of it (like SHOCKED)
+  /* HORROR    */ {{9,  9,  1.0f, 1.0f, 0.0f,  0.0f,  13, 3, 0.0f,  1.1f, 0.5f, 0,  0,  0}, SHAPE_PILL,    SHAPE_PILL},
 };
 
 // How long each expression is held (min, max) in ms.
@@ -211,6 +214,7 @@ static const uint16_t FACE_HOLD_MS[EXPR_COUNT][2] = {
   {1300, 2200}, // cheer
   {1200, 1900}, // scared
   {60000, 60000}, // asleep (held by faceSetAsleep, not by this)
+  {1300, 2000}, // horror D:
 };
 
 // Rough likelihood of each expression being picked next.
@@ -241,6 +245,7 @@ static const uint8_t FACE_WEIGHTS[EXPR_COUNT] = {
   3, // cheer
   1, // scared
   0, // asleep: only at bedtime
+  1, // horror D:
 };
 // clang-format on
 
@@ -704,6 +709,43 @@ static void faceDrawZzz(float ex, float ey)
   }
 }
 
+// "D:" horror face: a big outlined D (straight left side, round right side) and a colon of two
+// square dots, like BMO's screen in the show. ox/oy: offset (gaze, tremble); s: pop-in scale.
+// part 0 = the D, part 1 = the colon.
+static void faceDrawHorror(int part, float ox, float oy, float s)
+{
+  const float cx = 66.0f + ox, cy = 43.0f + oy;
+  if (part == 0)
+  {
+    const float bx = 26.0f * s, by = 27.0f * s, w = 4.2f * s; // half size, half stroke
+    const float rl = 3.0f * s, rr = 25.0f * s;                 // corner radius: left square-ish, right round
+    int x0 = max((int)(cx - bx - 2), 0), x1 = min((int)(cx + bx + 2), FACE_W - 1);
+    int y0 = max((int)(cy - by - 2), 0), y1 = min((int)(cy + by + 2), FACE_H - 1);
+    for (int y = y0; y <= y1; y++)
+      for (int x = x0; x <= x1; x++)
+      {
+        float px = x + 0.5f - cx, py = y + 0.5f - cy;
+        float r = px > 0 ? rr : rl;
+        float qx = fabsf(px) - bx + r, qy = fabsf(py) - by + r;
+        float d = fminf(fmaxf(qx, qy), 0.0f) + faceLen(fmaxf(qx, 0.0f), fmaxf(qy, 0.0f)) - r; // outer outline
+        facePlot(x, y, fabsf(d + w) - w);                                                   // ring inside it
+      }
+  }
+  else
+  {
+    const float dx = cx + 50.0f * s, h = 4.6f * s;
+    const float dys[2] = {cy - 11.0f * s, cy + 17.0f * s};
+    for (int k = 0; k < 2; k++)
+    {
+      int x0 = max((int)(dx - h - 2), 0), x1 = min((int)(dx + h + 2), FACE_W - 1);
+      int y0 = max((int)(dys[k] - h - 2), 0), y1 = min((int)(dys[k] + h + 2), FACE_H - 1);
+      for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+          facePlot(x, y, faceSdRoundBox(x + 0.5f - dx, y + 0.5f - dys[k], h, h, 1.0f));
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Mouth: region between a top and bottom curve, with rounded ends.
 // Distances are slope-corrected so edges stay crisp when the mouth bends.
@@ -935,6 +977,7 @@ void faceUpdate(uint32_t now)
     {
     case EXPR_SURPRISED:
     case EXPR_SHOCKED:
+    case EXPR_HORROR:
       faceLookTX = 0;
       faceLookTY = -0.3f;
       faceLookSpeed = 0.6f;
@@ -1109,6 +1152,7 @@ void faceUpdate(uint32_t now)
   case EXPR_SHOCKED:
   case EXPR_ANGRY:
   case EXPR_SCARED:
+  case EXPR_HORROR:
     jx = random(-60, 61) / 100.0f; // tremble
     jy = random(-60, 61) / 100.0f;
     break;
@@ -1338,19 +1382,29 @@ int faceRender(uint16_t *fb, FaceRect out[FACE_PARTS])
   uint32_t st0 = micros();
   float lx = FACE_EYE_LX + faceEX, rx = FACE_EYE_RX + faceEX, eyy = FACE_EYE_Y + faceEY;
   bool cry = faceCurrent == EXPR_CRY && faceViseme < 0; // no tears while talking
+  // "D:" takes over the whole screen (not while talking); it pops in from 70% size
+  static uint32_t horrorSince = 0;
+  bool horror = faceCurrent == EXPR_HORROR && faceViseme < 0;
+  if (!horror) horrorSince = 0;
+  else if (!horrorSince) horrorSince = faceNow | 1;
+  float hs = horror ? 0.7f + 0.3f * faceClamp((faceNow - horrorSince) / 140.0f, 0.0f, 1.0f) : 1.0f;
+  if (horror && hs < 1.0f) hs += 0.06f * sinf((faceNow - horrorSince) / 140.0f * PI); // a little overshoot
+  float hox = faceEX * 0.35f, hoy = faceEY * 0.35f;
   beginPart();
-  faceDrawEye(lx, eyy, faceCur, faceShownL, faceSyL, true);
+  if (horror) faceDrawHorror(0, hox, hoy, hs);
+  else faceDrawEye(lx, eyy, faceCur, faceShownL, faceSyL, true);
   if (cry) faceDrawTear(lx - 4, eyy, 0);
   endPart(0);
   beginPart();
-  faceDrawEye(rx, eyy, faceCur, faceShownR, faceSyR, false);
+  if (horror) faceDrawHorror(1, hox, hoy, hs);
+  else faceDrawEye(rx, eyy, faceCur, faceShownR, faceSyR, false);
   if (cry) faceDrawTear(rx + 4, eyy, 550);
   if (faceCurrent == EXPR_ASLEEP && faceViseme < 0) faceDrawZzz(rx, eyy);
   endPart(1);
   uint32_t st1 = micros();
   beginPart();
   // The mouth follows the gaze a little less than the eyes, for depth
-  faceDrawMouth(FACE_MOUTH_X + faceEX * 0.45f, FACE_MOUTH_Y + faceEY * 0.4f, faceCur);
+  if (!horror) faceDrawMouth(FACE_MOUTH_X + faceEX * 0.45f, FACE_MOUTH_Y + faceEY * 0.4f, faceCur);
   endPart(2);
   uint32_t st2 = micros();
   // One glow pass over everything (parts may sit within glow reach of each other)

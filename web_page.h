@@ -24,7 +24,7 @@ button:active{transform:scale(.96)}
 .ctl{display:flex;justify-content:space-around;align-items:flex-start;margin-top:14px}
 .ctl div{text-align:center;font-size:12px;font-weight:600;color:#123d34}
 .ctl button{display:block;margin:0 auto 5px;width:52px;height:52px;border-radius:50%;box-shadow:inset 0 -4px 0 #0003,0 2px 4px #0003}
-#bPoke{background:#ffd34d}#bDuel{background:#ee5d5d}#bTheme{background:#4d9cff}#bSleep{background:#8a7dff}
+#bDuel{background:#ee5d5d}#bTheme{background:#4d9cff}#bSleep{background:#8a7dff}
 .st{font-size:12px;color:#123d34;opacity:.75;text-align:center;margin-top:10px;min-height:16px}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;margin:22px 2px 8px}
 .say{display:flex;gap:8px}
@@ -51,13 +51,86 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
   display:flex;align-items:center;justify-content:center;color:#287052;font-size:20px;font-weight:700;z-index:9;transition:transform .2s}
 #ptr.spin{animation:sp .7s linear infinite}@keyframes sp{to{rotate:360deg}}
 .foot{font-size:12px;opacity:.6;text-align:center;margin-top:24px}
+/* top bar + cartoon gear */
+.top{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px}
+.top span{font-size:14px;font-weight:600;color:#2f7d6c;opacity:.8}
+.top b{font:800 26px/1 ui-rounded,-apple-system,system-ui,sans-serif;color:#287052;letter-spacing:.02em;text-shadow:0 2px 0 #fff}
+#gear{width:52px;height:52px;padding:0;background:none;box-shadow:none;border-radius:0;filter:drop-shadow(0 3px 0 #0f3d3333)}
+#gear svg{display:block;width:100%;height:100%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+#gear:active svg,#gear.open svg{transform:rotate(60deg)}
+/* settings sheet */
+#sheet{position:fixed;inset:0;z-index:20;background:#0e1a1866;display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex;animation:fd .2s}@keyframes fd{from{background:#0e1a1800}}
+.card{width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#e9f7ef;border-radius:26px 26px 0 0;padding:14px 16px 30px;
+  box-shadow:0 -6px 24px #0003;animation:up .28s cubic-bezier(.2,1.2,.4,1)}@keyframes up{from{transform:translateY(100%)}}
+.card .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.card .hd svg{width:34px;height:34px}
+.card .hd b{flex:1;font:800 20px ui-rounded,-apple-system,system-ui,sans-serif;color:#123d34}
+.card .x{width:34px;height:34px;border-radius:50%;background:#fff;font-size:20px;line-height:34px;color:#287052;box-shadow:0 1px 3px #0002}
+.box{background:#fff;border-radius:18px;padding:12px 14px;margin-top:12px;box-shadow:0 1px 3px #0001}
+.box h3{margin:0 0 4px;font-size:15px;color:#123d34}
+.box p{margin:4px 0 8px;font-size:13px;color:#123d34b0}
+.box input[type=text],.box input[type=password]{display:block;width:100%;font:inherit;border:0;border-radius:14px;padding:11px 14px;margin:6px 0;background:#e9f7ef;box-shadow:inset 0 1px 3px #0002}
+.row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.btn{border-radius:16px;padding:10px 16px;background:#287052;color:#fff;font-weight:600;box-shadow:inset 0 -3px 0 #0003}
+.btn.lt{background:#e9f7ef;color:#287052;box-shadow:inset 0 -3px 0 #0001}
+.btn.red{background:#ee5d5d}
+.nets{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.nets button{display:flex;align-items:center;gap:8px;text-align:left;background:#e9f7ef;border-radius:12px;padding:9px 12px;font-size:15px}
+.nets button.on{background:#287052;color:#fff}
+.nets i{font-style:normal;margin-left:auto}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;vertical-align:middle}
+.sig s{width:4px;background:currentColor;border-radius:1px;opacity:.2}.sig s.on{opacity:.9}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 2px 4px}
+.pill{display:inline-block;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:600;background:#d7ffdc;color:#287052}
+.pill.no{background:#ffe1e1;color:#b33}
+.vpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.vpick button{border-radius:14px;padding:10px 4px;background:#e9f7ef;color:#287052;font-weight:700;font-size:14px;box-shadow:inset 0 -3px 0 #0001}
+.vpick button.on{background:#287052;color:#fff;box-shadow:inset 0 -3px 0 #0003}
 .foot a{color:#287052}
 </style></head><body>
 <div id="ptr">&#8595;</div>
+<div class="top"><b>BMO</b><span id="ip"></span></div>
+<div id="sheet" onclick="if(event.target===this)closeSet()"><div class="card">
+  <div class="hd"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><g id="gs2"><circle cx="32" cy="32" r="19"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(0 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(45 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(90 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(135 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(180 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(225 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(270 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(315 32 32)"/></g></defs>
+<use href="#gs2" fill="#123d34" stroke="#123d34" stroke-width="7" stroke-linejoin="round"/>
+<use href="#gs2" fill="#ffd34d"/>
+<path d="M20 26a14 14 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>
+<circle cx="32" cy="32" r="8.5" fill="#d7ffdc" stroke="#123d34" stroke-width="3.5"/>
+<circle cx="29.5" cy="31" r="1.6" fill="#123d34"/><circle cx="34.5" cy="31" r="1.6" fill="#123d34"/>
+<path d="M29.5 34.5q2.5 2 5 0" fill="none" stroke="#123d34" stroke-width="1.4" stroke-linecap="round"/></svg><b>Settings</b><button class="x" onclick="closeSet()">&#x2715;</button></div>
+  <div class="box">
+    <h3>&#x1F4F6; WiFi</h3>
+    <p id="wNow">…</p>
+    <div class="row"><button class="btn lt" id="wScan" onclick="scanNets()">Find networks</button></div>
+    <div class="nets" id="nets"></div>
+    <input type="text" id="wS" placeholder="WiFi name" autocapitalize="none" autocorrect="off" autocomplete="off">
+    <input type="password" id="wP" placeholder="Password (required)" autocapitalize="none" autocorrect="off" autocomplete="off">
+    <label class="chk"><input type="checkbox" onchange="wP.type=this.checked?'text':'password'">Show password</label>
+    <div class="row"><button class="btn" onclick="saveWifi()">Save &amp; restart</button><button class="btn red" onclick="forgetWifi()">Forget WiFi</button></div>
+    <p id="wMsg"></p>
+  </div>
+  <div class="box">
+    <h3>&#x1F5E3;&#xFE0F; BMO voice (Fish Audio key)</h3>
+    <p>Kept on this phone only, never sent to BMO. <span class="pill" id="kNow"></span></p>
+    <input type="password" id="kIn" placeholder="Paste key: sk-fish-…" autocapitalize="none" autocorrect="off" autocomplete="off">
+    <div class="row"><button class="btn" onclick="saveKey()">Save key</button><button class="btn red" onclick="clearKey()">Remove</button><a class="btn lt" href="https://fish.audio/app/api-keys/" target="_blank" style="text-decoration:none">Get a key</a></div>
+    <p id="kMsg"></p>
+    <h3 style="margin-top:12px">Voice</h3>
+    <p>Tap one to pick it and hear it (needs the key).</p>
+    <div class="vpick" id="vpick"></div>
+  </div>
+</div></div>
 <div class="dev">
   <div class="scr"><svg id="big" viewBox="0 0 160 86"></svg></div>
   <div class="ctl">
-    <div><button id="bPoke" onclick="api('poke')"></button>Poke</div>
+    <div><button id="gear" onclick="openSet()" aria-label="Settings"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><g id="gs"><circle cx="32" cy="32" r="19"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(0 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(45 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(90 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(135 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(180 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(225 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(270 32 32)"/><rect x="26" y="4" width="12" height="15" rx="4" transform="rotate(315 32 32)"/></g></defs>
+<use href="#gs" fill="#123d34" stroke="#123d34" stroke-width="7" stroke-linejoin="round"/>
+<use href="#gs" fill="#ffd34d"/>
+<path d="M20 26a14 14 0 0 1 10-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>
+<circle cx="32" cy="32" r="8.5" fill="#d7ffdc" stroke="#123d34" stroke-width="3.5"/>
+<circle cx="29.5" cy="31" r="1.6" fill="#123d34"/><circle cx="34.5" cy="31" r="1.6" fill="#123d34"/>
+<path d="M29.5 34.5q2.5 2 5 0" fill="none" stroke="#123d34" stroke-width="1.4" stroke-linecap="round"/></svg></button>Settings</div>
     <div><button id="bDuel" onclick="api('duel')"></button>Duel</div>
     <div><button id="bTheme" onclick="api('theme')"></button>Theme</div>
     <div><button id="bSleep" onclick="api(asleep?'sleep?on=0':'sleep?on=1')"></button><span id="lSleep">Sleep</span></div>
@@ -67,7 +140,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 
 <h2>Say something</h2>
 <div class="say"><input id="t" maxlength="240" placeholder="Type something to say..." enterkeyhint="send"><button onclick="say()">Say</button><button class="stop" onclick="stopAll()">Stop</button></div>
-<div class="voice"><button id="snd" onclick="toggleSound()"></button><span id="vmsg"></span><a onclick="api('beep')">Beep</a><a onclick="setKey()" style="margin-left:0">Voice key</a></div>
+<div class="voice"><button id="snd" onclick="toggleSound()"></button><span id="vmsg"></span><a onclick="api('beep')">Beep</a></div>
 <div class="vol">&#x1F508;<input type="range" id="vol" min="0" max="100" step="5" value="60">&#x1F50A;<b id="volv">60%</b></div>
 <div class="vol">&#x1F4A1;<input type="range" id="led" min="5" max="100" step="5" value="100">&#x2600;&#xFE0F;<b id="ledv">100%</b></div>
 <select class="phr" id="phr"><option value="">Quick phrases…</option></select>
@@ -75,14 +148,14 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 <h2>Faces</h2>
 <div class="grid" id="grid"></div>
 
-<div class="foot" id="net"></div>
 
 <script>
-const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared","Asleep"];
+const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared","Asleep","D:"];
 const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw, partner!","Good morning!","Time for a nap...",
   "I am incapable of emotion, but you are making me chafed!","Oh no, it's much more dangerous than you think!","Battery low. Shutdown.","This does compute!",
   "If anyone tries to hurt Finn, I will kill them.","No, I do not play such games... with Jake.",
-  "I think I am dying. But that's okay, BMO always bounces back!","Guess who's late for their video chat."];
+  "I think I am dying. But that's okay, BMO always bounces back!","Guess who's late for their video chat.",
+  "BMO chop! If this was a real attack, you would be dead."];
 
 // ---- Face drawings (same layout as the device's 160x86 screen) ----
 const I='#0e1a18',F='#287052',T='#eef4ee',G='#64ce80',B='#d7ffdc';
@@ -146,6 +219,8 @@ const FACES=[
  ()=>both(x=>dot(x,5.4,6.2))+grin(12,10,1,1,1),             // Cheer
  ()=>both(x=>dot(x,5.4,9.5))+both(zig)+archM(),             // Scared
  ()=>both(shut)+oh(3,3.5)+zzz(),                            // Asleep
+ ()=>`<path d="M44.2 20.2H67A20.8 20.8 0 0 1 87.8 41V45A20.8 20.8 0 0 1 67 65.8H44.2Z" ${S(8.4)}/>`+
+     `<rect x="111.4" y="27.4" width="9.2" height="9.2" rx="1" fill="${I}"/><rect x="111.4" y="55.4" width="9.2" height="9.2" rx="1" fill="${I}"/>`, // D: (horror)
 ];
 // talking: round eyes, mouth cycles through shapes
 const TALK=[()=>line(13,4),()=>oh(5,7),()=>grin(14,7,1,1),()=>oh(7,5),()=>grin(15,5,1,0,1),()=>line(12,2)];
@@ -178,16 +253,48 @@ setInterval(()=>{if(!talking)return;tk++;uid=0;big.innerHTML=both(x=>dot(x,5.4,5
 function api(p,body){return fetch('/api/'+p,body?{method:'POST',body}:{}).then(r=>r.json()).then(show).catch(()=>{document.getElementById('st').textContent='Can’t reach the face'})}
 // ---- BMO voice (Fish Audio, free model only; key stays in this phone's storage) ----
 // Plays on BMO's own speaker (streamed to the board) or on this phone.
-const VOICE='323847d4c5394c678e5909c2206725f6',MODEL='s3-pro-free';
+// BMO voices on Fish Audio (name, voice model id). The pick is saved on this phone; the first one is the default.
+const VOICES=[['BMO 1','1ac90ca23d4a45a4b78b0dcc780069c7'],['BMO 2','977972ef2fc045e18174700bcd4866b9'],
+  ['BMO 3','323847d4c5394c678e5909c2206725f6'],['BMO 4','35da70940483488a8f95ade873bf5d20']],MODEL='s3-pro-free';
+const voice=()=>VOICES.some(v=>v[1]===localStorage.voice)?localStorage.voice:VOICES[0][1];
 const au=new Audio();au.playsInline=true;
 const SILENT='data:audio/wav;base64,UklGRgQCAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YeABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
 const key=()=>localStorage.fishKey||'';
 const mode=()=>localStorage.sound==='0'?'off':localStorage.sound==='phone'?'phone':'bmo',soundOn=()=>mode()!=='off';
 function voiceUI(){const b=document.getElementById('snd'),m=mode();
   b.textContent=m==='bmo'?'\u{1F50A} Sound on BMO':m==='phone'?'\u{1F4F1} Sound on phone':'\u{1F507} Sound off';b.classList.toggle('on',soundOn());
-  document.getElementById('vmsg').textContent=soundOn()&&!key()?'tap Voice key to set up':''}
+  document.getElementById('vmsg').textContent=soundOn()&&!key()?'set the voice key in ⚙️':''}
 function toggleSound(){const m=mode();localStorage.sound=m==='bmo'?'phone':m==='phone'?'0':'bmo';voiceUI()}
-function setKey(){const k=prompt('Fish Audio API key (sk-fish-...). It is saved on this phone only:',key());if(k!==null){localStorage.fishKey=k.trim();voiceUI()}}
+// ---- Settings sheet (gear) ----
+const $=id=>document.getElementById(id);let lastState={};
+function openSet(){$('sheet').classList.add('on');$('gear').classList.add('open');setUI();if(!$('nets').children.length)scanNets()}
+function closeSet(){$('sheet').classList.remove('on');$('gear').classList.remove('open')}
+function setUI(){const s=lastState;
+  $('wNow').innerHTML=s.ap?'BMO is in <b>hotspot mode</b> (no home WiFi yet). Pick your network below.':
+    s.ssid?'Connected to <b>'+esc(s.ssid)+'</b> &middot; '+esc(s.ip||'')+' &middot; '+(s.rssi||'')+' dBm':'…';
+  $('vpick').innerHTML='';VOICES.forEach(([n,id])=>{const b=document.createElement('button');b.textContent=n;
+    if(id===voice())b.classList.add('on');b.onclick=()=>pickVoice(id,n);$('vpick').appendChild(b)});
+  const k=key();$('kNow').textContent=k?'set ··'+k.slice(-4):'not set';$('kNow').className='pill'+(k?'':' no')}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bars=r=>{const n=r>-55?4:r>-67?3:r>-78?2:1;let h='<span class="sig">';for(let i=1;i<=4;i++)h+='<s'+(i<=n?' class="on"':'')+' style="height:'+i*25+'%"></s>';return h+'</span>'};
+function scanNets(){const b=$('wScan');b.textContent='Looking…';b.disabled=true;
+  fetch('/api/scan').then(r=>r.json()).then(l=>{$('nets').innerHTML=l.length?'':'<p>No networks found. Try again.</p>';
+    l.forEach(n=>{const e=document.createElement('button');e.innerHTML=(n.l?'&#x1F512; ':'')+esc(n.s)+'<i>'+bars(n.r)+'</i>';
+      if(n.s===$('wS').value)e.classList.add('on');
+      e.onclick=()=>{$('wS').value=n.s;[...$('nets').children].forEach(c=>c.classList.remove('on'));e.classList.add('on');$('wP').focus()};$('nets').appendChild(e)})})
+  .catch(()=>$('nets').innerHTML='<p>Couldn’t scan.</p>').finally(()=>{b.textContent='Find networks';b.disabled=false})}
+function saveWifi(){const s=$('wS').value.trim();if(!s){$('wMsg').textContent='Pick or type a WiFi name first.';return}
+  if($('wP').value.length<8){$('wMsg').textContent='Enter the WiFi password (at least 8 characters). BMO won’t save a WiFi without one.';$('wP').focus();return}
+  if(!confirm('Save "'+s+'" and restart BMO?'))return;
+  fetch('/wifi',{method:'POST',body:new URLSearchParams({s,p:$('wP').value})}).catch(()=>{});
+  $('wMsg').innerHTML='Saved! BMO is restarting. Put this phone on <b>'+esc(s)+'</b>, then open <b>http://bmo.local</b>. If it can’t join, BMO makes the <b>BMO</b> hotspot again.'}
+function forgetWifi(){if(!confirm('Forget the saved WiFi? BMO will restart as the "BMO" hotspot.'))return;
+  fetch('/wifi',{method:'POST',body:new URLSearchParams({forget:1})}).catch(()=>{});
+  $('wMsg').innerHTML='Forgotten. BMO is restarting as the <b>BMO</b> hotspot: join it and open <b>192.168.4.1</b>.'}
+function pickVoice(id,n){localStorage.voice=id;setUI();if(key())say('Hi! I am '+n+'.');else $('kMsg').textContent=n+' picked. Save a key to hear it.'}
+function saveKey(){const k=$('kIn').value.trim();if(!k){$('kMsg').textContent='Paste a key first.';return}
+  localStorage.fishKey=k;$('kIn').value='';$('kMsg').textContent='Saved on this phone.';setUI();voiceUI()}
+function clearKey(){if(!key())return;if(!confirm('Remove the voice key from this phone?'))return;delete localStorage.fishKey;$('kMsg').textContent='Removed. BMO will talk silently.';setUI();voiceUI()}
 const msg=m=>document.getElementById('vmsg').textContent=m;
 function talkSilent(text){talking=true;api('say',new URLSearchParams({t:text}))}
 // Fish's raw 16 kHz 16-bit audio as 8-bit mu-law for BMO's speaker, loudness evened out.
@@ -224,7 +331,7 @@ async function say(phrase){
   let step='asking for the voice';
   try{
     const r=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{'Authorization':'Bearer '+key(),'Content-Type':'application/json','model':MODEL},
-      body:JSON.stringify(m==='bmo'?{text,reference_id:VOICE,format:'pcm',sample_rate:16000}:{text,reference_id:VOICE,format:'wav'})});
+      body:JSON.stringify(m==='bmo'?{text,reference_id:voice(),format:'pcm',sample_rate:16000}:{text,reference_id:voice(),format:'wav'})});
     if(!r.ok)throw new Error(r.status==401?'Voice key not accepted':r.status==402||r.status==429?'Free voice limit reached':'Voice error '+r.status);
     step='reading the voice';
     const buf=await r.arrayBuffer();
@@ -242,11 +349,11 @@ async function say(phrase){
   }catch(e){msg('No sound ('+step+'): '+(e.message||e.name)+' \u2013 talking silently');if(step!=='playing'&&step!=='sending the voice to BMO')talkSilent(text)}
 }
 function stopAll(){sayGen++;au.pause();api('stop')}
-function show(s){talking=s.talking;asleep=!!s.asleep;
+function show(s){lastState=s;if($('sheet').classList.contains('on'))setUI();talking=s.talking;asleep=!!s.asleep;
   if(s.vol!==undefined&&!volDrag){vol.value=s.vol;volv.textContent=s.vol+'%'}if(s.led!==undefined&&!ledDrag&&!ledBusy){led.value=s.led;ledv.textContent=s.led+'%'}if(s.expr!==cur||!talking)setFace(s.expr);
   document.getElementById('lSleep').textContent=asleep?'Wake':'Sleep';
   document.getElementById('st').textContent=s.duel?'Duel in progress!':s.talking?'“'+s.text+'”':asleep?'Sleeping… zzz':NAMES[s.expr];
-  document.getElementById('net').innerHTML=s.net.replace(/</g,'&lt;')+' · <a href="/wifi">WiFi settings</a>'}
+  document.getElementById('ip').textContent=s.ip||''}
 setInterval(()=>api('state'),1500);api('state');setFace(0);voiceUI();
 // ---- Pull down to refresh (home-screen web apps don't have it built in) ----
 (()=>{const p=document.getElementById('ptr'),MAX=120,GO=70;let y0=null,dy=0;

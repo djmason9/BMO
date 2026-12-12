@@ -23,7 +23,7 @@ Quick Draw duel between two 8-bit Abe Lincolns, Rebecca and Darren. A mood LED c
 | `audio.h` | Speaker: plays sound through the MAX98357A I2S amp |
 | `talk.h` | Talking: turns text into lip-sync mouth shapes (captions optional, off by default) |
 | `web.h` | WiFi setup and the phone control page |
-| `secrets.h` | Your WiFi and Fish Audio API key. Not in git; copy `secrets.example.h` to make it |
+| `secrets.h` | Optional: your Fish Audio API key for the README test command (WiFi is set up from the phone). Not in git; copy `secrets.example.h` to make it |
 | `images/faces/` | Face pictures used in this README |
 | `platformio.ini` | PlatformIO build settings (pioarduino, Arduino core 3.x, GFX Library for Arduino 1.6.9) |
 
@@ -87,34 +87,46 @@ From `bmo-case.sc` (and `bmo-heart-no-notch.stl`): case, back lid, speaker panel
 
 ## Phone control page (WiFi)
 
-**Easiest: build your WiFi in.** Put your WiFi name and password in `secrets.h`. That file is kept out of git.
-Then flash. The board joins your home network on boot and serves the page at **http://bmo.local** to any
-device on the same network. No hotspot step is needed.
+WiFi is set up from your phone, not built into the firmware (`secrets.h` has no WiFi in it).
 
-```c
-#define WIFI_SSID "MyHomeWiFi"
-#define WIFI_PASS "my-password"
-#define FISH_API_KEY "sk-fish-..."   // for the BMO voice (see Sound below)
-```
+**First time (or a new WiFi):**
 
-**Or set it up without reflashing (no WiFi in `secrets.h`):**
-
-1. The board makes its own WiFi network called **BMO**, and the screen says so at boot.
-2. Join **BMO** on the iPhone. The setup page should pop up. If it doesn't, open **http://192.168.4.1**.
-3. Tap **WiFi settings**, enter your home WiFi name and password, then tap **Save and restart**.
-   The board only supports 2.4 GHz networks.
+1. Power BMO on. With no WiFi saved, it makes its own open WiFi network called **BMO**. The screen shows
+   a setup card: a little BMO face with a WiFi signal, "Join WiFi **BMO**, then open **192.168.4.1**".
+   When your phone joins, the card changes to "Hi phone! Pick your WiFi". Press the BOOT button to hide
+   the card and see the face.
+2. On the phone, go to Settings → WiFi and join **BMO**. The setup page pops up by itself. If it
+   doesn't, open **http://192.168.4.1/wifi**.
+3. Tap your network in the list (the strongest is at the top, with signal bars and 🔒 for ones that need a
+   password), enter the password (tick **Show password** to check it), then tap **Save & restart**.
+   A password is required (8+ characters): BMO won't save a WiFi without one, so open networks can't be used.
+   Not listed? Tap **Scan again**, or type the name in **Not listed?**. Only 2.4 GHz networks work.
+4. BMO restarts and joins your WiFi. Re-join your home WiFi on the phone and open **http://bmo.local**.
 
 **After that:**
 
-- The board joins your home WiFi. Its address and IP show on screen for a few seconds at boot.
+- The WiFi name and password are saved on the board (Preferences `bmo`: `ssid` / `pass`), so they survive
+  restarts and reflashing.
+- At boot the screen shows "Joining <your WiFi>" with an animated signal, then "Connected! bmo.local" and
+  the IP for a few seconds. If it can't find your WiFi, the setup card says so.
 - Open **http://bmo.local** on the iPhone. Use Share → **Add to Home Screen** to get it as an app icon.
-- If the home WiFi can't be reached at boot, it falls back to the **BMO** hotspot.
-- To go back to hotspot mode, use **WiFi settings → Forget WiFi**.
+- If the saved WiFi can't be reached at boot (router off, moved house), BMO turns the **BMO** hotspot back
+  on so you can set a new one. If nobody joins the hotspot, it retries the saved WiFi every 5 minutes.
+- To change WiFi: tap the **Settings** gear under the face on the control page (see below).
 
 **On the page:**
 
-- **Live preview:** a mint handheld at the top shows the face the board is showing now. Poke, Duel and Theme
-  are its round buttons.
+- **Top:** "BMO" with its IP address next to it.
+- **Settings (the yellow gear, first of the round buttons under the face):** opens a panel with:
+  - **WiFi:** which network BMO is on, its IP and signal. **Find networks** lists nearby networks with
+    signal bars (🔒 = needs a password); tap one, enter the password, then **Save & restart**.
+    **Forget WiFi** sends BMO back to the **BMO** hotspot.
+  - **BMO voice (Fish Audio key):** shows whether a key is set (last 4 characters), with **Save key**,
+    **Remove** and **Get a key**. Below it, **Voice** picks one of four BMO voices (BMO 1–4, BMO 1 by
+    default). Tapping one saves it on that phone and says "Hi! I am BMO 3." in it. The voice ids are in
+    `VOICES` in `web_page.h`.
+- **Live preview:** a mint handheld at the top shows the face the board is showing now. Settings (gear), Duel,
+  Theme and Sleep are its round buttons. (Poke is on the BOOT button only.)
 - **Faces:** each face is a little screen drawing; tap one to show it.
 - **Refresh:** pull down from the top to reload the page. Home-screen web apps don't have this built in, so
   the page adds it.
@@ -122,8 +134,8 @@ device on the same network. No hotspot step is needed.
 
 **BMO voice (Fish Audio billing: https://fish.audio/app/billing/)**
 
-- Tap **Voice key** once and paste your Fish Audio key (`sk-fish-...`). It's saved in that phone's browser
-  only, never on the board, so others on your WiFi can't read it.
+- Tap the **gear** and paste your Fish Audio key (`sk-fish-...`) under **BMO voice**. It's saved in that
+  phone's browser only, never on the board, so others on your WiFi can't read it.
 - The sound button switches between three modes. Tap it to move to the next one:
   - **Sound on BMO** (the default): *Say* asks Fish Audio for the BMO voice, then the phone streams it to the
     board's speaker. The mouth waits for the sound to start and closes when the sound goes quiet.
@@ -225,7 +237,7 @@ Neutral is BMO's resting face, shown about 95% of the time. After any other expr
 to neutral for 30 s (`FACE_NEUTRAL_MIN_MS` / `FACE_NEUTRAL_MAX_MS` in `face.h`), then picks the next one at
 random (weighted by `FACE_WEIGHTS`). It keeps blinking and looking around while neutral.
 
-**Poke** (BOOT button, the page's Poke button or the `n` key): BMO giggles ("hee-hee-hee-hee") with the
+**Poke** (BOOT button or the `n` key): BMO giggles ("hee-hee-hee-hee") with the
 Happy face, then laughs ("ha-ha-ha-ha-haaa") with the Laugh face. The mouth opens with each syllable. The
 giggle and laugh are made on the board (`audioGiggleLaugh()` in `audio.h`), so they work without the phone
 or the internet, and the pitch varies a little each time.
@@ -239,7 +251,7 @@ The code under each face is the serial key that shows it.
 | <img src="images/faces/laugh.png" alt="Laugh face" width="150"><br>`A` Laugh | <img src="images/faces/dizzy.png" alt="Dizzy face" width="150"><br>`B` Dizzy | <img src="images/faces/meh.png" alt="Meh face" width="150"><br>`C` Meh | <img src="images/faces/angry.png" alt="Angry face" width="150"><br>`D` Angry (gritted teeth) | <img src="images/faces/shocked.png" alt="Shocked face" width="150"><br>`E` Shocked |
 | <img src="images/faces/whistle.png" alt="Whistle face" width="150"><br>`F` Whistle | <img src="images/faces/skeptical.png" alt="Skeptical face" width="150"><br>`H` Skeptical | <img src="images/faces/cry.png" alt="Cry face" width="150"><br>`I` Cry | <img src="images/faces/nervous.png" alt="Nervous face" width="150"><br>`J` Nervous | <img src="images/faces/excited.png" alt="Excited face" width="150"><br>`K` Excited (star eyes) |
 | <img src="images/faces/silly.png" alt="Silly face" width="150"><br>`L` Silly (one eye shut, tongue) | <img src="images/faces/delight.png" alt="Delight face" width="150"><br>`M` Delight (dome mouth) | <img src="images/faces/grin.png" alt="Grin face" width="150"><br>`N` Grin (with tongue) | <img src="images/faces/cheer.png" alt="Cheer face" width="150"><br>`O` Cheer (top and bottom teeth) | <img src="images/faces/scared.png" alt="Scared face" width="150"><br>`P` Scared (tremble marks) |
-| <img src="images/faces/asleep.png" alt="Asleep face" width="150"><br>`Q` Asleep (bedtime) | | | | |
+| <img src="images/faces/asleep.png" alt="Asleep face" width="150"><br>`Q` Asleep (bedtime) | <img src="images/faces/horror.png" alt="D: face" width="150"><br>`R` D: (horror, the whole screen) | | | |
 
 The face background colour is the first value in the MINT row of `FACE_THEMES` in `face.h`.
 It is currently RGB 215, 255, 220.

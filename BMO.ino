@@ -10,7 +10,7 @@
 //                       long press   = cycle backlight brightness (in a duel: quit the duel)
 //                       in a duel: press at DRAW! to shoot (any press takes over the left gunslinger)
 // Serial (115200):      'g' start a duel (cpu vs cpu), 'G' start a duel as player,
-//                       'n' poke (giggle + laugh), '0'..'9' then 'A'..'P' (no G) pick expression by index,
+//                       'n' poke (giggle + laugh), '0'..'9' then 'A'..'R' (no G) pick expression by index (R = D:),
 //                       't' switch colour theme (mint / glow), 'b' test beep on the speaker,
 //                       'Q' go to sleep (any face key wakes it), 'W' WiFi address + time,
 //                       's' dump frame as raw RGB565 after a "FRAME" marker
@@ -89,7 +89,7 @@ static void ledLoadBrightness()
 }
 
 // Serial keys that pick an expression by index (skips the command letters g G n s t)
-static const char EXPR_KEYS[] = "0123456789ABCDEFHIJKLMNOPQ"; // Q = asleep (goes to sleep)
+static const char EXPR_KEYS[] = "0123456789ABCDEFHIJKLMNOPQR"; // Q = asleep (goes to sleep), R = D: (horror)
 
 #include "duel.h" // Quick Draw mini-game (uses g and ledWrite)
 
@@ -134,6 +134,7 @@ static void moodLed(uint32_t now)
   case EXPR_SHOCKED:
   case EXPR_SURPRISED: r = 30; gg = 30; b = 30; break; // white
   case EXPR_NERVOUS:
+  case EXPR_HORROR:    // D:
   case EXPR_SCARED:    // pale violet that flickers
     r = 18; gg = 14; b = 34;
     if ((now / 60) % 3 == 0) { r /= 3; gg /= 3; b /= 3; }
@@ -344,9 +345,24 @@ void loop()
   }
   if (clicks && !down && frameStart - clickT > 300) // click window closed
   {
-    if (clicks >= 2) { bmoWake(); beginDuel(true); }
+    if (webSetupActive()) { webSetupHide(); faceSetTheme(faceThemeIndex()); } // any press: hide the WiFi setup screen, back to the face
+    else if (clicks >= 2) { bmoWake(); beginDuel(true); }
     else bmoPoke();
     clicks = 0;
+  }
+
+  // ---- WiFi setup screen (hotspot mode) ----
+  if (webApMode && !duelActive())
+  {
+    webSetupFrame(frameStart);
+    if (webSetupActive())
+    {
+      moodLed(frameStart);
+      while (Serial.available()) { int c = Serial.read(); if (c == 's') { Serial.print("FRAME"); Serial.write((uint8_t *)g->getFramebuffer(), FACE_SCREEN_W * FACE_SCREEN_H * 2); Serial.flush(); } }
+      uint32_t spent = millis() - frameStart;
+      if (spent < 50) delay(50 - spent);
+      return;
+    }
   }
 
   // ---- Quick Draw duel ----
