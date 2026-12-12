@@ -61,6 +61,8 @@ static inline const FaceTheme &faceTheme() { return FACE_THEMES[faceThemeIdx]; }
 #define FACE_LOOK_FAST     0.45f // gaze speed for quick darts
 #define FACE_LOOK_SLOW     0.12f // gaze speed for slow drifts
 #define FACE_MORPH_STEP    0.30f // eye shape change speed (per frame)
+#define FACE_NEUTRAL_MIN_MS 30000 // after each other expression, rest on neutral this long (random in range)
+#define FACE_NEUTRAL_MAX_MS 30000
 
 // ---- Layout in the 160x86 render buffer (screen = 2x) ----
 #define FACE_W 160
@@ -84,6 +86,7 @@ enum FaceShape : uint8_t
   SHAPE_SPIRAL,  // dizzy
   SHAPE_STAR,
   SHAPE_SQUINT,  // eye squeezed shut (silly face)
+  SHAPE_CLOSED,  // eyes gently shut, a soft U curve (asleep)
 };
 
 // The numeric part of an expression. All floats so we can glide smoothly
@@ -144,6 +147,7 @@ enum FaceExpr
   EXPR_GRIN,      // dot eyes + open grin with tongue, no teeth
   EXPR_CHEER,     // dot eyes + open mouth, top and bottom teeth
   EXPR_SCARED,    // tall eyes, tremble marks, arched mouth
+  EXPR_ASLEEP,    // eyes shut, small breathing mouth, floating Zzz (bedtime; never picked at random)
   EXPR_COUNT
 };
 
@@ -176,6 +180,7 @@ static const FaceExprDef FACE_EXPRESSIONS[EXPR_COUNT] = {
   /* GRIN      */ {{16, 20, 1.0f, 1.0f, 0.0f,  0.0f,  22, 3, 0.0f,  0.7f, 0.0f, 0,  0,  0,  0, 0, 1, 0, 1, 0}, SHAPE_PILL,  SHAPE_PILL},
   /* CHEER     */ {{16, 22, 1.0f, 1.0f, 0.0f,  0.0f,  18, 3, -0.2f, 1.15f,0.0f, 0,  0,  0,  0, 0, 1, 1, 0, 0}, SHAPE_PILL,  SHAPE_PILL},
   /* SCARED    */ {{16, 34, 1.0f, 1.0f, 0.0f,  0.0f,  22, 7, -2.2f, 0.45f, 0.0f, 0,  2,  0,  0, 0, 0, 0, 0, 1}, SHAPE_PILL,  SHAPE_PILL},
+  /* ASLEEP    */ {{16, 22, 1.0f, 1.0f, 0.0f,  0.0f,  8,  3, 0.0f,  0.25f, 0.5f, 0,  0,  0}, SHAPE_CLOSED,  SHAPE_CLOSED},
 };
 
 // How long each expression is held (min, max) in ms.
@@ -205,6 +210,7 @@ static const uint16_t FACE_HOLD_MS[EXPR_COUNT][2] = {
   {1500, 2600}, // grin
   {1300, 2200}, // cheer
   {1200, 1900}, // scared
+  {60000, 60000}, // asleep (held by faceSetAsleep, not by this)
 };
 
 // Rough likelihood of each expression being picked next.
@@ -234,6 +240,7 @@ static const uint8_t FACE_WEIGHTS[EXPR_COUNT] = {
   4, // grin
   3, // cheer
   1, // scared
+  0, // asleep: only at bedtime
 };
 // clang-format on
 
@@ -298,6 +305,8 @@ static const FaceMouthShape FACE_VISEMES[VIS_COUNT] = {
 };
 // clang-format on
 static int8_t faceViseme = -1; // -1 = not talking
+static float faceMouthMod = -1.0f; // 0..1 = scale the open mouth by this (follows a sound); -1 = off
+void faceMouthFollow(float v) { faceMouthMod = v; }
 void faceSay(int v) { faceViseme = (v >= 0 && v < VIS_COUNT) ? v : -1; }
 bool faceTalking() { return faceViseme >= 0; }
 
@@ -482,6 +491,12 @@ static float faceEyeDist(FaceShape shape, float px, float py, const FaceParams &
     float d2 = faceSdArc(px, qy + 7.0f, sinf(0.8f), cosf(0.8f), 7.0f, rb * 0.8f);
     return fminf(d1, d2) * fminf(sy, 1.0f);
   }
+  case SHAPE_CLOSED:
+  {
+    // a shallow U: bottom of a radius-9 circle whose centre sits 6 px above the eye centre
+    float qy = py / sy + 6.0f, rb = 2.6f * faceTheme().lineW;
+    return faceSdArc(px, qy, sinf(0.9f), cosf(0.9f), 9.0f, rb) * fminf(sy, 1.0f);
+  }
   case SHAPE_CHEVRON:
   {
     float dir = isLeft ? 1.0f : -1.0f; // left eye ">", right eye "<"
@@ -560,6 +575,7 @@ static void faceDrawEye(float cx, float cy, const FaceParams &p, FaceShape shape
   case SHAPE_STAR:    hx = hy = 11.0f * faceStarPulse + 1.2f; break;
   case SHAPE_CHEVRON: hx = 8.6f; hy = 10.6f; break;
   case SHAPE_SQUINT:  hx = 9.0f; hy = 6.0f; break;
+  case SHAPE_CLOSED:  hx = 10.0f; hy = 6.0f; break;
   case SHAPE_SPIRAL:  hx = hy = 11.0f; break;
   case SHAPE_PILL:
   default:            hx = bx; hy = pby / fmaxf(sy, 0.01f); break;
@@ -658,6 +674,34 @@ static void faceDrawTear(float cx, float cy, uint32_t offset)
       float px = x + 0.5f - cx, py = -(y + 0.5f - ty);
       facePlot(x, y, faceSdTear(px / grow, py / grow, 2.8f, 0.6f, 5.5f) * grow);
     }
+}
+
+// Three "z" letters that rise from beside the right eye, grow and fade, one after another (asleep).
+static void faceDrawZzz(float ex, float ey)
+{
+  const uint32_t period = 3600;
+  for (int k = 0; k < 3; k++)
+  {
+    float t = (float)((faceNow + k * period / 3) % period) / period; // 0..1 through its rise
+    float s = 1.8f + t * 2.8f;                                          // half size
+    float cx = ex + 10.0f + t * 30.0f, cy = ey - 4.0f - t * 27.0f;
+    float fade = t < 0.15f ? t / 0.15f : (t > 0.7f ? (1.0f - t) / 0.3f : 1.0f);
+    float w = 0.55f + 0.25f * t; // stroke half-width
+    int x0 = max((int)(cx - s - 2), 0), x1 = min((int)(cx + s + 2), FACE_W - 1);
+    int y0 = max((int)(cy - s - 2), 0), y1 = min((int)(cy + s + 2), FACE_H - 1);
+    for (int y = y0; y <= y1; y++)
+      for (int x = x0; x <= x1; x++)
+      {
+        float px = x + 0.5f - cx, py = y + 0.5f - cy;
+        float d = fminf(fminf(faceSdSegment(px, py, -s, -s, s, -s), faceSdSegment(px, py, s, -s, -s, s)),
+                        faceSdSegment(px, py, -s, s, s, s)) - w;
+        uint8_t a = (uint8_t)(faceCoverage(d) * fade);
+        if (!a) continue;
+        uint8_t &dst = faceAlpha[y * FACE_W + x];
+        if (a > dst) dst = a;
+        faceBBox(x, y);
+      }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -810,6 +854,16 @@ static void faceSetExpr(FaceExpr e, uint32_t now)
 
 FaceExpr faceExpression() { return faceCurrent; }
 
+// Bedtime: hold the asleep face (no random changes) until woken.
+static bool faceAsleep = false;
+void faceSetAsleep(bool a)
+{
+  faceAsleep = a;
+  uint32_t now = millis();
+  faceSetExpr(a ? EXPR_ASLEEP : EXPR_NEUTRAL, now);
+  if (!a) faceNextExprAt = now + random(FACE_NEUTRAL_MIN_MS, FACE_NEUTRAL_MAX_MS + 1);
+}
+
 static bool faceFullRedraw = true; // next faceRender() rewrites the whole screen
 
 // Switch colour theme (takes effect on the next frame, whole screen redrawn).
@@ -831,7 +885,7 @@ void faceBegin()
   uint32_t now = millis();
   faceCurrent = EXPR_NEUTRAL;
   faceCur = FACE_EXPRESSIONS[EXPR_NEUTRAL].p;
-  faceNextExprAt = now + random(1500, 3000);
+  faceNextExprAt = now + random(FACE_NEUTRAL_MIN_MS, FACE_NEUTRAL_MAX_MS + 1); // start on neutral too
   faceNextLookAt = now + random(400, 1200);
   faceNextBlinkAt = now + random(1500, 4000);
 }
@@ -856,16 +910,19 @@ void faceUpdate(uint32_t now)
   FaceExpr expr = faceCurrent;
 
   // ---- Pick a new expression (held while talking) ----
-  if (faceViseme >= 0 && (int32_t)(now - faceNextExprAt) >= 0)
+  if ((faceViseme >= 0 || faceAsleep) && (int32_t)(now - faceNextExprAt) >= 0)
     faceNextExprAt = now + 500;
   if ((int32_t)(now - faceNextExprAt) >= 0)
   {
-    // Quick reactions settle back into something calm
-    if (expr == EXPR_WINK || expr == EXPR_SURPRISED || expr == EXPR_SHOCKED)
-      expr = (random(2) == 0) ? EXPR_SMILE : EXPR_NEUTRAL;
+    // Neutral is the resting face: every other expression goes back to neutral for a
+    // while (FACE_NEUTRAL_MS), then a random one comes next.
+    if (expr != EXPR_NEUTRAL)
+    {
+      faceSetExpr(EXPR_NEUTRAL, now);
+      faceNextExprAt = now + random(FACE_NEUTRAL_MIN_MS, FACE_NEUTRAL_MAX_MS + 1);
+    }
     else
-      expr = facePickNext(expr);
-    faceSetExpr(expr, now);
+      faceSetExpr(facePickNext(expr), now);
   }
 
   // ---- Gaze ----
@@ -894,6 +951,12 @@ void faceUpdate(uint32_t now)
     case EXPR_SILLY:
       faceLookTX = random(-15, 16) / 100.0f;
       faceLookTY = 0;
+      wait = 5000;
+      break;
+    case EXPR_ASLEEP:
+      faceLookTX = 0;
+      faceLookTY = 0.3f;
+      faceLookSpeed = FACE_LOOK_SLOW * 0.5f;
       wait = 5000;
       break;
     case EXPR_SLEEPY:
@@ -1014,6 +1077,13 @@ void faceUpdate(uint32_t now)
     target.lidTop = 0; target.lidSlant = 0; target.brows = 0; target.shiver = 0;
     ease = 0.55f; // mouth keeps up with speech
   }
+  else if (expr == EXPR_ASLEEP) // slow breathing: the little mouth opens and closes
+    target.mouthOpen = 0.12f + 0.2f * (0.5f + 0.5f * sinf(now / 1400.0f));
+  else if (faceMouthMod >= 0.0f) // a sound is playing (giggle, laugh): the mouth opens with it
+  {
+    target.mouthOpen *= 0.15f + 0.85f * faceMouthMod;
+    ease = 0.55f;
+  }
   faceBlend(faceCur, target, ease);
   faceLookX = faceLerp(faceLookX, faceLookTX, faceLookSpeed);
   faceLookY = faceLerp(faceLookY, faceLookTY, faceLookSpeed);
@@ -1023,6 +1093,9 @@ void faceUpdate(uint32_t now)
   float jx = 0, jy = 0;
   switch (expr)
   {
+  case EXPR_ASLEEP:
+    bob = sinf(now / 1400.0f) * 1.6f; // slow, deep breaths
+    break;
   case EXPR_HAPPY:
     bob -= fabsf(sinf(now / 130.0f)) * 1.5f;
     break;
@@ -1272,6 +1345,7 @@ int faceRender(uint16_t *fb, FaceRect out[FACE_PARTS])
   beginPart();
   faceDrawEye(rx, eyy, faceCur, faceShownR, faceSyR, false);
   if (cry) faceDrawTear(rx + 4, eyy, 550);
+  if (faceCurrent == EXPR_ASLEEP && faceViseme < 0) faceDrawZzz(rx, eyy);
   endPart(1);
   uint32_t st1 = micros();
   beginPart();

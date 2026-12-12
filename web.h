@@ -35,7 +35,7 @@ bool webInUse(uint32_t now) { return webLastUse && (int32_t)(now - webLastUse) <
 static const char *const EXPR_NAMES[EXPR_COUNT] = {
   "Neutral", "Smile", "Happy", "Content", "Surprised", "Smirk", "Sad", "Sleepy", "Wink", "Love",
   "Laugh", "Dizzy", "Meh", "Angry", "Shocked", "Whistle", "Skeptical", "Cry", "Nervous", "Excited",
-  "Silly", "Delight", "Grin", "Cheer", "Scared"};
+  "Silly", "Delight", "Grin", "Cheer", "Scared", "Asleep"};
 
 #include "web_page.h" // WEB_PAGE + WEB_ICON_PNG
 
@@ -62,7 +62,7 @@ static void webSendState()
   String text = talkCurrent();
   text.replace("\\", "\\\\"); text.replace("\"", "\\\"");
   String j = "{\"expr\":" + String((int)faceExpression()) + ",\"talking\":" + (talkActive() ? "true" : "false") +
-             ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"text\":\"" + text + "\",\"net\":\"" + net + "\"}";
+             ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") + ",\"vol\":" + String(audioVolume()) + ",\"led\":" + String(ledBrightness()) + ",\"sound\":" + (audioBusy() ? "true" : "false") + ",\"lvl\":" + String(audioLvl) + ",\"text\":\"" + text + "\",\"net\":\"" + net + "\"}";
   web.send(200, "application/json", j);
 }
 
@@ -77,6 +77,11 @@ static void webScreenMsg(const String &a, const String &b, uint16_t col = 0)
   g->flush();
 }
 
+static uint8_t webAudioBuf[4096]; // one voice chunk (the page sends 4 KB = 0.25 s at a time)
+static size_t webAudioLen = 0, webAudioHdr = 0;
+static uint32_t webAudioId = 0;
+static bool webAudioEnd = false;
+
 static void webRoutes()
 {
   web.on("/", []() { web.send_P(200, "text/html", WEB_PAGE); });
@@ -88,16 +93,66 @@ static void webRoutes()
   web.on("/api/state", webSendState);
   web.on("/api/face", []() {
     int i = web.arg("i").toInt();
-    if (i >= 0 && i < EXPR_COUNT && !duelActive()) faceShow((FaceExpr)i);
+    if (i == EXPR_ASLEEP && !duelActive()) bmoSleepNow();
+    else if (i >= 0 && i < EXPR_COUNT && !duelActive()) { bmoWake(); faceShow((FaceExpr)i); }
     webSendState();
   });
+  // a = id of a voice clip that will stream to /api/audio (0 or missing: no sound on BMO)
   web.on("/api/say", []() {
-    if (!duelActive()) talkStart(web.arg("t").c_str(), web.arg("ms").toInt());
+    if (!duelActive())
+    {
+      bmoWake();
+      uint32_t a = strtoul(web.arg("a").c_str(), nullptr, 10);
+      if (a) audioStart(a);
+      talkStart(web.arg("t").c_str(), web.arg("ms").toInt(), a != 0);
+    }
     webSendState();
   });
+  // One chunk of the voice. Raw body: 4-byte clip id (little-endian), 1 flag byte (1 = last chunk),
+  // then 16 kHz 8-bit mu-law samples. (The id travels in the body because this server doesn't read the
+  // URL's ?query for raw uploads.) Replies how many samples fit ("took", -1 = that clip was stopped)
+  // and the room left.
+  web.on("/api/audio", HTTP_POST, []() {
+    webLastUse = millis();
+    long took = -1;
+    if (webAudioId && webAudioId == audioId())
+    {
+      took = audioPush(webAudioBuf, webAudioLen);
+      if (webAudioEnd && took == (long)webAudioLen) audioEnd();
+    }
+    web.send(200, "application/json", "{\"took\":" + String(took) + ",\"free\":" + String(audioFree()) + "}");
+  }, []() {
+    HTTPRaw &r = web.raw(); // hold the chunk until the handler above
+    if (r.status == RAW_START) { webAudioLen = 0; webAudioHdr = 0; webAudioId = 0; webAudioEnd = false; }
+    else if (r.status == RAW_WRITE)
+    {
+      const uint8_t *p = r.buf;
+      size_t n = r.currentSize;
+      while (n && webAudioHdr < 5) // header bytes may in theory be split across reads
+      {
+        if (webAudioHdr < 4) webAudioId |= (uint32_t)*p << (8 * webAudioHdr);
+        else webAudioEnd = *p & 1;
+        webAudioHdr++; p++; n--;
+      }
+      n = min(n, sizeof(webAudioBuf) - webAudioLen);
+      memcpy(webAudioBuf + webAudioLen, p, n);
+      webAudioLen += n;
+    }
+  });
+  // Volume slider: v = 0..100, saved; plays a short beep at the new level
+  web.on("/api/volume", []() {
+    audioSetVolume(web.arg("v").toInt());
+    if (!duelActive() && !talkActive()) audioBeep(880, 150);
+    webSendState();
+  });
+  // External LED dimmer: v = 0..100, saved
+  web.on("/api/led", []() { ledSetBrightness(web.arg("v").toInt()); webSendState(); });
+  web.on("/api/beep", []() { if (!duelActive()) { talkStop(); audioBeep(880, 300); } webSendState(); });
   web.on("/api/stop", []() { talkStop(); webSendState(); });
-  web.on("/api/poke", []() { if (!duelActive()) facePoke(); webSendState(); });
-  web.on("/api/duel", []() { if (!duelActive()) { talkStop(); beginDuel(false); } webSendState(); });
+  web.on("/api/poke", []() { bmoPoke(); webSendState(); });
+  web.on("/api/duel", []() { if (!duelActive()) { bmoWake(); talkStop(); beginDuel(false); } webSendState(); });
+  // Sleep button: on=1 sleep now, on=0 wake up (at bedtime: for BMO_WAKE_MS)
+  web.on("/api/sleep", []() { if (!duelActive()) { if (web.arg("on") == "1") bmoSleepNow(); else bmoWake(); } webSendState(); });
   web.on("/api/theme", []() { if (!duelActive()) faceSetTheme(faceThemeIndex() + 1); webSendState(); });
   web.on("/wifi", HTTP_GET, []() { web.send(200, "text/html", FPSTR(WEB_WIFI_PAGE)); });
   web.on("/wifi", HTTP_POST, []() {

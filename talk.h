@@ -1,8 +1,9 @@
 // talk.h - make the face "say" a line of text: the mouth lip-syncs letter by
 // letter (visemes from face.h) while the words type out as a caption along the
-// bottom of the screen. When a speaker is added, the same timing can drive audio.
+// bottom of the screen. When the voice plays through BMO's own speaker (audio.h),
+// the mouth waits for the sound to start and closes whenever the sound goes quiet.
 //
-// Include after the canvas `g` and flushRect() are defined.
+// Include after the canvas `g`, flushRect() and audio.h.
 #pragma once
 
 #define TALK_CAPTIONS 0                   // 1 = also type the words along the bottom of the screen
@@ -16,12 +17,17 @@
 #define TALK_STOP_MS  420                 // . ! ?
 #define TALK_LINE_MS  450                 // pause before the next caption line
 #define TALK_END_MS   1600                // caption stays up after the last word
+#define TALK_AUDIO_WAIT_MS 6000           // give up waiting for the speaker sound after this
+#define TALK_QUIET    0.07f               // speaker quieter than this: mouth closed
 
 static char talkText[TALK_MAX + 1];
 static int talkLen = 0, talkPos = 0, talkLineStart = 0, talkLineEnd = 0;
 static bool talkOn = false, talkDirty = false;
 static uint32_t talkNextAt = 0, talkEndAt = 0;
 static float talkScale = 1.0f; // stretches the timing to match a known audio length
+static bool talkUsesAudio = false, talkWaitAudio = false; // voice on BMO's speaker; waiting for it to start
+static uint32_t talkWaitSince = 0;
+static int talkCurV = VIS_REST; // mouth shape from the letters (before the loudness check)
 
 bool talkActive() { return talkOn; }
 const char *talkCurrent() { return talkOn ? talkText : ""; }
@@ -93,12 +99,20 @@ static void talkClearStrip()
   flushRect({0, CAP_Y, FACE_SCREEN_W - 1, FACE_SCREEN_H - 1});
 }
 
-void talkStop()
+// The line is done (any sound still playing is left to finish).
+static void talkFinish()
 {
   if (!talkOn) return;
   talkOn = false;
   faceSay(-1);
   talkClearStrip();
+}
+
+// Cut the line off, sound included.
+void talkStop()
+{
+  audioStop();
+  talkFinish();
 }
 
 // Rough natural length of the speech in ms (same per-letter rules as talkUpdate)
@@ -117,10 +131,15 @@ static uint32_t talkNaturalMs()
   return ms ? ms : 1;
 }
 
-// Say `text`. If audioMs > 0 (the phone is playing the voice), the mouth timing is
-// stretched to last that long so it stays in step with the sound.
-void talkStart(const char *text, uint32_t audioMs = 0)
+// Say `text`. If audioMs > 0 (the voice is playing, on the phone or on BMO), the mouth
+// timing is stretched to last that long so it stays in step with the sound.
+// boardAudio: the voice is streaming to BMO's speaker (audioStart() was just called).
+void talkStart(const char *text, uint32_t audioMs = 0, bool boardAudio = false)
 {
+  if (!boardAudio) audioStop();
+  talkUsesAudio = talkWaitAudio = boardAudio;
+  talkWaitSince = millis();
+  talkCurV = VIS_REST;
   talkSanitize(text);
   int s = talkSkipSpaces(0);
   if (s >= talkLen) { talkStop(); return; }
@@ -133,39 +152,73 @@ void talkStart(const char *text, uint32_t audioMs = 0)
   talkDirty = true;
 }
 
-// Advance the speech. Call once per frame before the face update.
-void talkUpdate(uint32_t now)
+static void talkSetV(int v) { talkCurV = v; faceSay(v); }
+
+static bool talkStep1(uint32_t now) // one letter; false = nothing more to do this frame
 {
-  if (!talkOn) return;
   if (talkEndAt)
   {
-    if ((int32_t)(now - talkEndAt) >= 0) talkStop();
-    return;
+    if ((int32_t)(now - talkEndAt) >= 0 && !talkUsesAudio) talkFinish(); // (with sound: ends when the sound does)
+    return false;
   }
-  if ((int32_t)(now - talkNextAt) < 0) return;
 
   if (talkPos >= talkLineEnd) // caption line finished
   {
-    faceSay(VIS_REST);
-    if (talkLineEnd >= talkLen) { talkEndAt = now + (TALK_CAPTIONS ? TALK_END_MS : 250); return; }
+    talkSetV(VIS_REST);
+    if (talkLineEnd >= talkLen) { talkEndAt = now + (TALK_CAPTIONS ? TALK_END_MS : 250); return false; }
     talkLineStart = talkPos = talkSkipSpaces(talkLineEnd);
     talkLineEnd = talkLineFrom(talkLineStart);
-    talkNextAt = now + (TALK_CAPTIONS ? TALK_LINE_MS : (uint32_t)(TALK_SPACE_MS * talkScale)); // page pause only matters with captions
+    talkNextAt += (TALK_CAPTIONS ? TALK_LINE_MS : (uint32_t)(TALK_SPACE_MS * talkScale)); // page pause only matters with captions
     talkDirty = true;
-    return;
+    return true;
   }
 
   int len;
   int v = talkViseme(talkPos, len);
   char c = talkText[talkPos];
-  faceSay(v);
+  talkSetV(v);
   talkPos += len;
   uint32_t wait = TALK_CHAR_MS * len;
   if (c == ' ') wait = TALK_SPACE_MS;
   else if (c == ',' || c == ';' || c == ':') wait = TALK_COMMA_MS;
   else if (c == '.' || c == '!' || c == '?') wait = TALK_STOP_MS;
-  talkNextAt = now + (uint32_t)(wait * talkScale);
+  talkNextAt += (uint32_t)(wait * talkScale);
   talkDirty = true;
+  return true;
+}
+
+// Letter-by-letter part of talkUpdate(). `now` is the speech clock: millis() when silent or on the
+// phone, or how much of the clip BMO's speaker has played. Each letter is due a fixed time after the
+// previous one (not after the frame that showed it), and letters that fell behind are skipped, so the
+// mouth never drifts behind the voice.
+static void talkStep(uint32_t now)
+{
+  for (int guard = 0; guard < 64 && talkOn && (int32_t)(now - talkNextAt) >= 0; guard++)
+    if (!talkStep1(now)) break;
+}
+
+// Advance the speech. Call once per frame before the face update.
+void talkUpdate(uint32_t now)
+{
+  if (!talkOn) return;
+  // Hold the mouth shut until BMO's speaker actually starts. (Signed time compare: `now` is read
+  // before this frame's web requests, so it can be a little older than talkWaitSince.)
+  if (talkWaitAudio)
+  {
+    if (audioIsPlaying()) { talkWaitAudio = false; talkNextAt = 0; } // speech clock = audio played, from 0
+    else if ((int32_t)(now - talkWaitSince) > TALK_AUDIO_WAIT_MS) { talkWaitAudio = talkUsesAudio = false; talkScale = 1.0f; talkNextAt = now; }
+    else { faceSay(VIS_REST); return; }
+  }
+  if (!talkUsesAudio) { talkStep(now); return; }
+  if (!audioBusy()) { talkFinish(); return; } // the sound has finished: so has the line
+  talkStep(audioPlayedMs());
+  if (!talkOn) return;
+  // Follow the sound: shut when quiet; open when loud even if the letter timing has drifted
+  float lv = audioLevel();
+  int v = talkCurV;
+  if (lv < TALK_QUIET) v = VIS_REST;
+  else if (v == VIS_REST || v == VIS_BMP) v = lv > 0.35f ? VIS_AEI : VIS_CDG;
+  faceSay(v);
 }
 
 // Draw the caption into the framebuffer. Call after faceRender(), before flushing

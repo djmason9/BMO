@@ -24,7 +24,7 @@ button:active{transform:scale(.96)}
 .ctl{display:flex;justify-content:space-around;align-items:flex-start;margin-top:14px}
 .ctl div{text-align:center;font-size:12px;font-weight:600;color:#123d34}
 .ctl button{display:block;margin:0 auto 5px;width:52px;height:52px;border-radius:50%;box-shadow:inset 0 -4px 0 #0003,0 2px 4px #0003}
-#bPoke{background:#ffd34d}#bDuel{background:#ee5d5d}#bTheme{background:#4d9cff}
+#bPoke{background:#ffd34d}#bDuel{background:#ee5d5d}#bTheme{background:#4d9cff}#bSleep{background:#8a7dff}
 .st{font-size:12px;color:#123d34;opacity:.75;text-align:center;margin-top:10px;min-height:16px}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;margin:22px 2px 8px}
 .say{display:flex;gap:8px}
@@ -35,9 +35,12 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 .voice button{background:#fff;border-radius:14px;padding:5px 11px;font-size:13px;box-shadow:0 1px 2px #0002}
 .voice button.on{background:#287052;color:#fff}
 .voice a{color:#287052;margin-left:auto;cursor:pointer}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;padding:7px 12px;border-radius:16px;background:#fff;font-size:14px;box-shadow:0 1px 2px #0002}
+.vol{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:13px;color:#123d34}
+.vol input{flex:1;accent-color:#287052;height:28px}
+.vol b{min-width:38px;text-align:right;font-weight:600}
+.phr{display:block;width:100%;margin-top:10px;font:inherit;font-size:15px;color:#0e1a18;padding:11px 40px 11px 16px;border:0;border-radius:22px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23287052' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;
+  box-shadow:inset 0 1px 3px #0002;-webkit-appearance:none;appearance:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
 .tile{background:none;padding:0;text-align:center;font-size:11px;color:#123d34}
 .tile .m{background:#d7ffdc;border-radius:10px;box-shadow:inset 0 0 0 2px #5fb8a5;overflow:hidden;margin-bottom:4px}
@@ -57,14 +60,17 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
     <div><button id="bPoke" onclick="api('poke')"></button>Poke</div>
     <div><button id="bDuel" onclick="api('duel')"></button>Duel</div>
     <div><button id="bTheme" onclick="api('theme')"></button>Theme</div>
+    <div><button id="bSleep" onclick="api(asleep?'sleep?on=0':'sleep?on=1')"></button><span id="lSleep">Sleep</span></div>
   </div>
   <div class="st" id="st"></div>
 </div>
 
 <h2>Say something</h2>
 <div class="say"><input id="t" maxlength="240" placeholder="Type something to say..." enterkeyhint="send"><button onclick="say()">Say</button><button class="stop" onclick="stopAll()">Stop</button></div>
-<div class="voice"><button id="snd" onclick="toggleSound()"></button><span id="vmsg"></span><a onclick="setKey()">Voice key</a></div>
-<div class="chips" id="chips"></div>
+<div class="voice"><button id="snd" onclick="toggleSound()"></button><span id="vmsg"></span><a onclick="api('beep')">Beep</a><a onclick="setKey()" style="margin-left:0">Voice key</a></div>
+<div class="vol">&#x1F508;<input type="range" id="vol" min="0" max="100" step="5" value="60">&#x1F50A;<b id="volv">60%</b></div>
+<div class="vol">&#x1F4A1;<input type="range" id="led" min="5" max="100" step="5" value="100">&#x2600;&#xFE0F;<b id="ledv">100%</b></div>
+<select class="phr" id="phr"><option value="">Quick phrases…</option></select>
 
 <h2>Faces</h2>
 <div class="grid" id="grid"></div>
@@ -72,8 +78,11 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 <div class="foot" id="net"></div>
 
 <script>
-const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared"];
-const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw, partner!","Good morning!","Time for a nap..."];
+const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared","Asleep"];
+const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw, partner!","Good morning!","Time for a nap...",
+  "I am incapable of emotion, but you are making me chafed!","Oh no, it's much more dangerous than you think!","Battery low. Shutdown.","This does compute!",
+  "If anyone tries to hurt Finn, I will kill them.","No, I do not play such games... with Jake.",
+  "I think I am dying. But that's okay, BMO always bounces back!","Guess who's late for their video chat."];
 
 // ---- Face drawings (same layout as the device's 160x86 screen) ----
 const I='#0e1a18',F='#287052',T='#eef4ee',G='#64ce80',B='#d7ffdc';
@@ -91,6 +100,8 @@ const spiral=x=>`<path d="M${x} ${Y}a1.6 1.6 0 0 1 3.2 0a3.6 3.6 0 0 1 -7.2 0a5.
 const squint=x=>`<path d="M${x-7} ${Y}Q${x} ${Y+6} ${x+7} ${Y}" ${S(1.8)}/><path d="M${x-5} ${Y-4}Q${x} ${Y} ${x+5} ${Y-4}" ${S(1.5)}/>`;
 const brows=x=>{const d=x<80?1:-1;return `<path d="M${x-7*d} ${Y-7}L${x+7*d} ${Y-5}" ${S(1.6)}/><path d="M${x-6} ${Y+6}L${x+6} ${Y+6}" ${S(1.6)}/>`};
 const zig=x=>`<path d="M${x-6} ${Y+17}l3 -2.5l3 2.5l3 -2.5l3 2.5" ${S(1.3)}/>`;
+const shut=x=>`<path d="M${x-7} ${Y}Q${x} ${Y+6} ${x+7} ${Y}" ${S(2.2)}/>`;
+const zzz=()=>`<g fill="${I}" font-family="sans-serif" font-weight="700"><text x="127" y="27" font-size="8">z</text><text x="134" y="18" font-size="11">z</text><text x="143" y="8" font-size="14">Z</text></g>`;
 const tear=x=>`<path d="M${x} ${Y+9}q-3 5 0 7q3 -2 0 -7z" fill="#4d9cff"/>`;
 
 const line=(w,c,dx=0,tilt=0)=>`<path d="M${MX+dx-w} ${MY+tilt}Q${MX+dx} ${MY+c} ${MX+dx+w} ${MY-tilt}" ${S(2.6)}/>`;
@@ -134,6 +145,7 @@ const FACES=[
  ()=>both(x=>dot(x,5.4,5.6))+grin(16,6,0,1),               // Grin
  ()=>both(x=>dot(x,5.4,6.2))+grin(12,10,1,1,1),             // Cheer
  ()=>both(x=>dot(x,5.4,9.5))+both(zig)+archM(),             // Scared
+ ()=>both(shut)+oh(3,3.5)+zzz(),                            // Asleep
 ];
 // talking: round eyes, mouth cycles through shapes
 const TALK=[()=>line(13,4),()=>oh(5,7),()=>grin(14,7,1,1),()=>oh(7,5),()=>grin(15,5,1,0,1),()=>line(12,2)];
@@ -141,52 +153,99 @@ const face=i=>{uid=0;return FACES[i]?FACES[i]():''};
 
 // ---- UI ----
 const big=document.getElementById('big'),grid=document.getElementById('grid'),t=document.getElementById('t');
-let cur=-1,talking=false,tk=0;
+let cur=-1,talking=false,tk=0,asleep=false;
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='tile';
   b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c')}</svg></div>${n}`;
   b.onclick=()=>{setFace(i);api('face?i='+i)};grid.appendChild(b)});
-PHRASES.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.onclick=()=>{t.value=p;say()};document.getElementById('chips').appendChild(b)});
+// Quick phrases: picking one plays it straight away (the Say box is only for your own text), then the
+// dropdown resets so the same one can be picked again. 'input' fires as soon as you pick on iPhone.
+const phr=document.getElementById('phr');
+PHRASES.forEach(p=>phr.add(new Option(p,p)));
+// Volume slider: the label follows while dragging; the board is told (and beeps) on release
+const vol=document.getElementById('vol'),volv=document.getElementById('volv');let volDrag=false;
+vol.addEventListener('input',()=>{volDrag=true;volv.textContent=vol.value+'%'});
+vol.addEventListener('change',()=>{volDrag=false;api('volume?v='+vol.value)});
+// External LED dimmer: changes live while dragging (at most one request in flight)
+const led=document.getElementById('led'),ledv=document.getElementById('ledv');let ledDrag=false,ledBusy=false,ledWant=null;
+function ledSend(){if(ledBusy||ledWant===null)return;const v=ledWant;ledWant=null;ledBusy=true;fetch('/api/led?v='+v).catch(()=>{}).finally(()=>{ledBusy=false;ledSend()})}
+led.addEventListener('input',()=>{ledDrag=true;ledv.textContent=led.value+'%';ledWant=led.value;ledSend()});
+led.addEventListener('change',()=>{ledDrag=false;ledWant=led.value;ledSend()});
+const pickPhrase=()=>{const p=phr.value;if(!p)return;phr.value='';say(p)};
+phr.addEventListener('input',pickPhrase);phr.addEventListener('change',pickPhrase);
 t.addEventListener('keydown',e=>{if(e.key==='Enter')say()});
 function setFace(i){cur=i;if(!talking)big.innerHTML=face(i);[...grid.children].forEach((b,k)=>b.classList.toggle('on',k==i))}
 setInterval(()=>{if(!talking)return;tk++;uid=0;big.innerHTML=both(x=>dot(x,5.4,5.8))+TALK[tk%TALK.length]()},140);
 function api(p,body){return fetch('/api/'+p,body?{method:'POST',body}:{}).then(r=>r.json()).then(show).catch(()=>{document.getElementById('st').textContent='Can’t reach the face'})}
-// ---- BMO voice on this phone (Fish Audio, free model only; key stays in this phone's storage) ----
+// ---- BMO voice (Fish Audio, free model only; key stays in this phone's storage) ----
+// Plays on BMO's own speaker (streamed to the board) or on this phone.
 const VOICE='323847d4c5394c678e5909c2206725f6',MODEL='s3-pro-free';
 const au=new Audio();au.playsInline=true;
 const SILENT='data:audio/wav;base64,UklGRgQCAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YeABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
-const key=()=>localStorage.fishKey||'',soundOn=()=>localStorage.sound!=='0';
-function voiceUI(){const b=document.getElementById('snd');b.textContent=soundOn()?'\u{1F50A} Sound on phone':'\u{1F507} Sound off';b.classList.toggle('on',soundOn());
+const key=()=>localStorage.fishKey||'';
+const mode=()=>localStorage.sound==='0'?'off':localStorage.sound==='phone'?'phone':'bmo',soundOn=()=>mode()!=='off';
+function voiceUI(){const b=document.getElementById('snd'),m=mode();
+  b.textContent=m==='bmo'?'\u{1F50A} Sound on BMO':m==='phone'?'\u{1F4F1} Sound on phone':'\u{1F507} Sound off';b.classList.toggle('on',soundOn());
   document.getElementById('vmsg').textContent=soundOn()&&!key()?'tap Voice key to set up':''}
-function toggleSound(){localStorage.sound=soundOn()?'0':'1';voiceUI()}
+function toggleSound(){const m=mode();localStorage.sound=m==='bmo'?'phone':m==='phone'?'0':'bmo';voiceUI()}
 function setKey(){const k=prompt('Fish Audio API key (sk-fish-...). It is saved on this phone only:',key());if(k!==null){localStorage.fishKey=k.trim();voiceUI()}}
 const msg=m=>document.getElementById('vmsg').textContent=m;
 function talkSilent(text){talking=true;api('say',new URLSearchParams({t:text}))}
-// Length of an audio clip in ms, decoded here (iPhone Safari won't load the clip's
-// details before it plays, so waiting for those never finishes).
-async function clipMs(buf){try{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-  const a=await new Promise((ok,no)=>{const p=new C(1,1,44100).decodeAudioData(buf.slice(0),ok,no);if(p&&p.then)p.then(ok,no)});return Math.round(a.duration*1000)}catch(e){return 0}}
-async function say(){
-  const text=t.value.trim();if(!text)return;
-  if(!soundOn()||!key())return talkSilent(text);
-  au.muted=false;au.src=SILENT;au.play().catch(()=>{}); // unlock audio on iPhone: must start inside the tap
+// Fish's raw 16 kHz 16-bit audio as 8-bit mu-law for BMO's speaker, loudness evened out.
+// (No decoding on the phone: iPhone Safari cut decoded MP3s short.)
+function toBmo(buf){const src=new Int16Array(buf,0,buf.byteLength>>1),out=new Uint8Array(src.length);
+  let peak=0;for(let i=0;i<src.length;i++)peak=Math.max(peak,Math.abs(src[i]));const gain=peak>300?0.95/peak:1/32768;
+  for(let i=0;i<src.length;i++)out[i]=ulaw(src[i]*gain);
+  return out}
+// Length in ms of a WAV clip, read from its header.
+function wavMs(buf){const v=new DataView(buf);let rate=0,p=12;
+  while(p+8<=buf.byteLength){const id=String.fromCharCode(v.getUint8(p),v.getUint8(p+1),v.getUint8(p+2),v.getUint8(p+3)),n=v.getUint32(p+4,true);
+    if(id==='fmt ')rate=v.getUint32(p+16,true);
+    if(id==='data'){const len=(n&&n<=buf.byteLength-p-8)?n:buf.byteLength-p-8;return rate?Math.round(len/rate*1000):0}
+    p+=8+n+(n&1)}
+  return 0}
+function ulaw(x){let s=Math.round(Math.max(-1,Math.min(1,x))*32767);const sign=s<0?0x80:0;if(s<0)s=-s;s=Math.min(s,32635)+0x84;
+  let e=7;for(let m=0x4000;!(s&m)&&e>0;m>>=1)e--;return(~(sign|(e<<4)|((s>>(e+3))&0x0F)))&0xFF}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let sayGen=0;
+// Send the clip in 0.25 s chunks; the board keeps about 2 s, so wait when it's full.
+async function streamToBmo(pcm,id,g){const CH=4096;let i=0;
+  while(i<pcm.length){if(g!==sayGen)return;
+    const end=i+CH>=pcm.length,part=pcm.subarray(i,i+CH),body=new Uint8Array(5+part.length);
+    new DataView(body.buffer).setUint32(0,id,true);body[4]=end?1:0;body.set(part,5); // clip id + last-chunk flag, then samples
+    const r=await fetch('/api/audio',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body}).then(r=>r.json());
+    if(r.took<0)return; // stopped on the board, or another line started
+    i+=r.took;if(r.free<CH&&i<pcm.length)await sleep(Math.min(250,(CH-r.free)/16+20))}}
+async function say(phrase){
+  const text=(typeof phrase==='string'?phrase:t.value).trim();if(!text)return;
+  const g=++sayGen,m=mode();
+  if(m==='off'||!key())return talkSilent(text);
+  if(m==='phone'){au.muted=false;au.src=SILENT;au.play().catch(()=>{})} // unlock audio on iPhone: must start inside the tap
   msg('Thinking...');
   let step='asking for the voice';
   try{
     const r=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{'Authorization':'Bearer '+key(),'Content-Type':'application/json','model':MODEL},
-      body:JSON.stringify({text,reference_id:VOICE,format:'mp3'})});
+      body:JSON.stringify(m==='bmo'?{text,reference_id:VOICE,format:'pcm',sample_rate:16000}:{text,reference_id:VOICE,format:'wav'})});
     if(!r.ok)throw new Error(r.status==401?'Voice key not accepted':r.status==402||r.status==429?'Free voice limit reached':'Voice error '+r.status);
     step='reading the voice';
     const buf=await r.arrayBuffer();
-    const ms=await clipMs(buf);
-    au.src=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));au.load();
+    if(g!==sayGen)return;
+    if(m==='bmo'){
+      const pcm=toBmo(buf),id=1+Math.floor(Math.random()*2e9);
+      step='sending the voice to BMO';
+      talking=true;await api('say',new URLSearchParams({t:text,ms:Math.round(pcm.length/16),a:id}));
+      msg('');await streamToBmo(pcm,id,g);return}
+    const ms=wavMs(buf);
+    au.src=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));au.load();
     step='playing';
-    talking=true;api('say',new URLSearchParams({t:text,ms}));
-    await au.play();msg('');
-  }catch(e){msg('No sound ('+step+'): '+(e.message||e.name)+' \u2013 talking silently');if(step!=='playing')talkSilent(text)}
+    await au.play(); // resolves once the sound has started: start the mouth then, so they line up
+    talking=true;api('say',new URLSearchParams({t:text,ms}));msg('');
+  }catch(e){msg('No sound ('+step+'): '+(e.message||e.name)+' \u2013 talking silently');if(step!=='playing'&&step!=='sending the voice to BMO')talkSilent(text)}
 }
-function stopAll(){au.pause();api('stop')}
-function show(s){talking=s.talking;if(s.expr!==cur||!talking)setFace(s.expr);
-  document.getElementById('st').textContent=s.duel?'Duel in progress!':s.talking?'“'+s.text+'”':NAMES[s.expr];
+function stopAll(){sayGen++;au.pause();api('stop')}
+function show(s){talking=s.talking;asleep=!!s.asleep;
+  if(s.vol!==undefined&&!volDrag){vol.value=s.vol;volv.textContent=s.vol+'%'}if(s.led!==undefined&&!ledDrag&&!ledBusy){led.value=s.led;ledv.textContent=s.led+'%'}if(s.expr!==cur||!talking)setFace(s.expr);
+  document.getElementById('lSleep').textContent=asleep?'Wake':'Sleep';
+  document.getElementById('st').textContent=s.duel?'Duel in progress!':s.talking?'“'+s.text+'”':asleep?'Sleeping… zzz':NAMES[s.expr];
   document.getElementById('net').innerHTML=s.net.replace(/</g,'&lt;')+' · <a href="/wifi">WiFi settings</a>'}
 setInterval(()=>api('state'),1500);api('state');setFace(0);voiceUI();
 // ---- Pull down to refresh (home-screen web apps don't have it built in) ----
