@@ -239,7 +239,7 @@ NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='tile
 // Finn's Bath Time: a whole-screen picture rather than a face (tap again to end it)
 const BATH_SVG=`<svg class="bathsvg" viewBox="0 0 160 86"><rect width="160" height="86" fill="#ed1018"/><g font-family="'DIN Alternate','Arial Black',Arial,sans-serif" font-weight="900" text-anchor="middle" fill="#000"><text x="80" y="38" font-size="26">FINN’S</text><text x="80" y="72" font-size="26" textLength="146" lengthAdjust="spacingAndGlyphs">BATH TIME</text></g></svg>`;
 const bathTile=document.createElement('button');bathTile.className='tile';
-bathTile.innerHTML=`<div class="m" style="background:#ed1018">${BATH_SVG}</div>Finn’s Bath Time`;
+bathTile.innerHTML=`<div class="m" style="background:#ed1018">${BATH_SVG}</div>Bath Time`;
 bathTile.onclick=()=>api('bath');grid.appendChild(bathTile);
 // Quick phrases: picking one plays it straight away (the Say box is only for your own text), then the
 // dropdown resets so the same one can be picked again. 'input' fires as soon as you pick on iPhone.
