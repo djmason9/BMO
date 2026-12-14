@@ -193,6 +193,9 @@ static void flushRect(const FaceRect &r)
 
 #include "audio.h" // speaker (MAX98357A I2S amp)
 #include "talk.h" // "say" text: lip-sync + captions
+#include "volscreen.h" // volume screen shown when the volume changes
+#include "camscreen.h" // "BMO is camera!" camera screen
+#include "bathscreen.h" // "Finn's Bath Time" flashing red screen
 static void beginDuel(bool human);
 
 // ---- Bedtime: BMO sleeps from 7 pm to 5 am (time from the internet over WiFi) ----
@@ -346,6 +349,8 @@ void loop()
   if (clicks && !down && frameStart - clickT > 300) // click window closed
   {
     if (webSetupActive()) { webSetupHide(); faceSetTheme(faceThemeIndex()); } // any press: hide the WiFi setup screen, back to the face
+    else if (camScreenActive()) camScreenHide(); // any press: put the camera away
+    else if (bathActive()) bathHide();           // or the bath time screen
     else if (clicks >= 2) { bmoWake(); beginDuel(true); }
     else bmoPoke();
     clicks = 0;
@@ -386,6 +391,25 @@ void loop()
     while (Serial.available()) { int c = Serial.read(); if (c == 's') { Serial.print("FRAME"); Serial.write((uint8_t *)g->getFramebuffer(), FACE_SCREEN_W * FACE_SCREEN_H * 2); Serial.flush(); } }
     uint32_t spent = millis() - frameStart;
     if (spent < 33) delay(33 - spent);
+    return;
+  }
+
+  // ---- Screens that take over from the face, top first: volume (for a moment after the volume
+  // changes), camera ("BMO is camera!"), Finn's Bath Time. One underneath redraws itself when it's uncovered.
+  bool volUp = volScreenFrame(frameStart);
+  if (volUp) { camScreenRedraw(); bathRedraw(); }
+  bool camUp = !volUp && camScreenFrame(frameStart);
+  if (camUp) bathRedraw();
+  if (volUp || camUp || bathFrame(frameStart))
+  {
+    bmoSleepUpdate(frameStart); // keep talking, pokes and the face's timers going underneath
+    talkUpdate(frameStart);
+    pokeUpdate(frameStart);
+    faceUpdate(frameStart);
+    moodLed(frameStart);
+    while (Serial.available()) { int c = Serial.read(); if (c == 's') { Serial.print("FRAME"); Serial.write((uint8_t *)g->getFramebuffer(), FACE_SCREEN_W * FACE_SCREEN_H * 2); Serial.flush(); } }
+    uint32_t spent = millis() - frameStart;
+    if (spent < FACE_FRAME_MS) delay(FACE_FRAME_MS - spent);
     return;
   }
 

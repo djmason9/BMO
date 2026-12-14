@@ -35,12 +35,13 @@ static volatile int audioVolQ = AUDIO_VOLUME_DEFAULT * 256 / 100; // volume as 0
 static uint8_t audioVolPct = AUDIO_VOLUME_DEFAULT;
 
 uint8_t audioVolume() { return audioVolPct; }
-// Set the volume (0..100) and remember it across restarts.
-void audioSetVolume(int pct)
+// Set the volume (0..100) and remember it across restarts (save = false: just set it, e.g. while dragging).
+void audioSetVolume(int pct, bool save = true)
 {
   pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
   audioVolPct = pct;
   audioVolQ = pct * 256 / 100;
+  if (!save) return;
   Preferences p;
   p.begin("bmo", false);
   p.putUChar("vol", pct);

@@ -114,7 +114,7 @@ static void webSendState()
   String text = talkCurrent();
   text.replace("\\", "\\\\"); text.replace("\"", "\\\"");
   String j = "{\"expr\":" + String((int)faceExpression()) + ",\"talking\":" + (talkActive() ? "true" : "false") +
-             ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") + ",\"vol\":" + String(audioVolume()) + ",\"led\":" + String(ledBrightness()) + ",\"sound\":" + (audioBusy() ? "true" : "false") + ",\"lvl\":" + String(audioLvl) + ",\"text\":\"" + text + "\",\"net\":\"" + webJsonEsc(net) + "\",\"ap\":" + (webApMode ? "true" : "false") +
+             ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"bath\":" + (bathActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") + ",\"vol\":" + String(audioVolume()) + ",\"led\":" + String(ledBrightness()) + ",\"sound\":" + (audioBusy() ? "true" : "false") + ",\"lvl\":" + String(audioLvl) + ",\"text\":\"" + text + "\",\"net\":\"" + webJsonEsc(net) + "\",\"ap\":" + (webApMode ? "true" : "false") +
              ",\"ssid\":\"" + (webApMode ? String("") : webJsonEsc(WiFi.SSID())) + "\",\"ip\":\"" + (webApMode ? String("192.168.4.1") : WiFi.localIP().toString()) +
              "\",\"rssi\":" + String(webApMode ? 0 : WiFi.RSSI()) + "}";
   web.send(200, "application/json", j);
@@ -213,6 +213,7 @@ static void webRoutes()
   web.on("/api/state", webSendState);
   web.on("/api/face", []() {
     int i = web.arg("i").toInt();
+    if (!duelActive()) bathHide(); // picking a face ends Finn's Bath Time
     if (i == EXPR_ASLEEP && !duelActive()) bmoSleepNow();
     else if (i >= 0 && i < EXPR_COUNT && !duelActive()) { bmoWake(); faceShow((FaceExpr)i); }
     webSendState();
@@ -224,6 +225,7 @@ static void webRoutes()
       bmoWake();
       uint32_t a = strtoul(web.arg("a").c_str(), nullptr, 10);
       if (a) audioStart(a);
+      camScreenNoteLine(web.arg("t").c_str()); // "BMO is camera" brings up the camera as the line starts
       talkStart(web.arg("t").c_str(), web.arg("ms").toInt(), a != 0);
     }
     webSendState();
@@ -259,14 +261,19 @@ static void webRoutes()
       webAudioLen += n;
     }
   });
-  // Volume slider: v = 0..100, saved; plays a short beep at the new level
+  // Volume slider: v = 0..100, saved; shows the volume screen on BMO.
+  // Plays a short beep at the new level when the slider is let go (q=1: still dragging, no beep)
   web.on("/api/volume", []() {
-    audioSetVolume(web.arg("v").toInt());
-    if (!duelActive() && !talkActive()) audioBeep(880, 150);
+    bool dragging = web.arg("q") == "1";
+    audioSetVolume(web.arg("v").toInt(), !dragging); // saved once, when the slider is let go
+    if (!duelActive()) volScreenShow();
+    if (!duelActive() && !talkActive() && !dragging) audioBeep(880, 150);
     webSendState();
   });
   // External LED dimmer: v = 0..100, saved
   web.on("/api/led", []() { ledSetBrightness(web.arg("v").toInt()); webSendState(); });
+  // Finn's Bath Time screen: on, or off again if it's already up
+  web.on("/api/bath", []() { if (!duelActive()) { if (bathActive()) bathHide(); else { bmoWake(); bathShow(); } } webSendState(); });
   web.on("/api/beep", []() { if (!duelActive()) { talkStop(); audioBeep(880, 300); } webSendState(); });
   web.on("/api/stop", []() { talkStop(); webSendState(); });
   web.on("/api/poke", []() { bmoPoke(); webSendState(); });

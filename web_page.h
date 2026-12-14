@@ -47,6 +47,10 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 .tile .m svg{display:block;width:100%;height:auto}
 .tile.on .m{box-shadow:inset 0 0 0 3px #287052,0 0 0 2px #28705255}
 .tile.on{font-weight:700;color:#287052}
+.bathsvg rect{animation:bathbg .7s steps(1) infinite}
+.bathsvg g{animation:bathtx .7s steps(1) infinite}
+@keyframes bathbg{50%{fill:#960008}}
+@keyframes bathtx{50%{fill:#fff}}
 #ptr{position:fixed;left:50%;top:-44px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003;
   display:flex;align-items:center;justify-content:center;color:#287052;font-size:20px;font-weight:700;z-index:9;transition:transform .2s}
 #ptr.spin{animation:sp .7s linear infinite}@keyframes sp{to{rotate:360deg}}
@@ -155,7 +159,7 @@ const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw
   "I am incapable of emotion, but you are making me chafed!","Oh no, it's much more dangerous than you think!","Battery low. Shutdown.","This does compute!",
   "If anyone tries to hurt Finn, I will kill them.","No, I do not play such games... with Jake.",
   "I think I am dying. But that's okay, BMO always bounces back!","Guess who's late for their video chat.",
-  "BMO chop! If this was a real attack, you would be dead."];
+  "BMO chop! If this was a real attack, you would be dead.","Yes Finn, it goes in my butt.","BMO Is Camera!","Welcome, friends. I've been expecting you. Because of my proximity radar."];
 
 // ---- Face drawings (same layout as the device's 160x86 screen) ----
 const I='#0e1a18',F='#287052',T='#eef4ee',G='#64ce80',B='#d7ffdc';
@@ -232,14 +236,22 @@ let cur=-1,talking=false,tk=0,asleep=false;
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='tile';
   b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c')}</svg></div>${n}`;
   b.onclick=()=>{setFace(i);api('face?i='+i)};grid.appendChild(b)});
+// Finn's Bath Time: a whole-screen picture rather than a face (tap again to end it)
+const BATH_SVG=`<svg class="bathsvg" viewBox="0 0 160 86"><rect width="160" height="86" fill="#ed1018"/><g font-family="'DIN Alternate','Arial Black',Arial,sans-serif" font-weight="900" text-anchor="middle" fill="#000"><text x="80" y="38" font-size="26">FINN’S</text><text x="80" y="72" font-size="26" textLength="146" lengthAdjust="spacingAndGlyphs">BATH TIME</text></g></svg>`;
+const bathTile=document.createElement('button');bathTile.className='tile';
+bathTile.innerHTML=`<div class="m" style="background:#ed1018">${BATH_SVG}</div>Finn’s Bath Time`;
+bathTile.onclick=()=>api('bath');grid.appendChild(bathTile);
 // Quick phrases: picking one plays it straight away (the Say box is only for your own text), then the
 // dropdown resets so the same one can be picked again. 'input' fires as soon as you pick on iPhone.
 const phr=document.getElementById('phr');
 PHRASES.forEach(p=>phr.add(new Option(p,p)));
 // Volume slider: the label follows while dragging; the board is told (and beeps) on release
 const vol=document.getElementById('vol'),volv=document.getElementById('volv');let volDrag=false;
-vol.addEventListener('input',()=>{volDrag=true;volv.textContent=vol.value+'%'});
-vol.addEventListener('change',()=>{volDrag=false;api('volume?v='+vol.value)});
+// While dragging, send the level (no beep) so BMO's volume screen follows; one request at a time
+let volBusy=false,volWant=null;
+function volSend(){if(volBusy||volWant===null)return;const v=volWant;volWant=null;volBusy=true;fetch('/api/volume?q=1&v='+v).catch(()=>{}).finally(()=>{volBusy=false;volSend()})}
+vol.addEventListener('input',()=>{volDrag=true;volv.textContent=vol.value+'%';volWant=vol.value;volSend()});
+vol.addEventListener('change',()=>{volDrag=false;volWant=null;api('volume?v='+vol.value)});
 // External LED dimmer: changes live while dragging (at most one request in flight)
 const led=document.getElementById('led'),ledv=document.getElementById('ledv');let ledDrag=false,ledBusy=false,ledWant=null;
 function ledSend(){if(ledBusy||ledWant===null)return;const v=ledWant;ledWant=null;ledBusy=true;fetch('/api/led?v='+v).catch(()=>{}).finally(()=>{ledBusy=false;ledSend()})}
@@ -351,8 +363,9 @@ async function say(phrase){
 function stopAll(){sayGen++;au.pause();api('stop')}
 function show(s){lastState=s;if($('sheet').classList.contains('on'))setUI();talking=s.talking;asleep=!!s.asleep;
   if(s.vol!==undefined&&!volDrag){vol.value=s.vol;volv.textContent=s.vol+'%'}if(s.led!==undefined&&!ledDrag&&!ledBusy){led.value=s.led;ledv.textContent=s.led+'%'}if(s.expr!==cur||!talking)setFace(s.expr);
+  bathTile.classList.toggle('on',!!s.bath);if(s.bath)big.innerHTML=BATH_SVG;
   document.getElementById('lSleep').textContent=asleep?'Wake':'Sleep';
-  document.getElementById('st').textContent=s.duel?'Duel in progress!':s.talking?'“'+s.text+'”':asleep?'Sleeping… zzz':NAMES[s.expr];
+  document.getElementById('st').textContent=s.duel?'Duel in progress!':s.bath?'Finn’s Bath Time!':s.talking?'“'+s.text+'”':asleep?'Sleeping… zzz':NAMES[s.expr];
   document.getElementById('ip').textContent=s.ip||''}
 setInterval(()=>api('state'),1500);api('state');setFace(0);voiceUI();
 // ---- Pull down to refresh (home-screen web apps don't have it built in) ----
