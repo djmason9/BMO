@@ -156,7 +156,7 @@ body.glow .scr,body.glow .tile .m{background:#000}
 
 <script>
 const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared","Asleep","D:"];
-const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw, partner!","Good morning!","Time for a nap...",
+const PHRASES=["Hi friend!","Who wants to play video games?","You certainly don't pal, because the good news is you're fired","I was in a truth telling contest two towns over","I love you!","Draw, partner!","Good morning!","Time for a nap...",
   "I am incapable of emotion, but you are making me chafed!","Oh no, it's much more dangerous than you think!","Battery low. Shutdown.","This does compute!",
   "If anyone tries to hurt Finn, I will kill them.","No, I do not play such games... with Jake.",
   "I think I am dying. But that's okay, BMO always bounces back!","Guess who's late for their video chat.",
