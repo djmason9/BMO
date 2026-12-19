@@ -113,7 +113,7 @@ static void webSendState()
                          : WiFi.SSID() + " - " + WiFi.localIP().toString() + " / " WEB_HOST ".local";
   String text = talkCurrent();
   text.replace("\\", "\\\\"); text.replace("\"", "\\\"");
-  String j = "{\"expr\":" + String((int)faceExpression()) + ",\"talking\":" + (talkActive() ? "true" : "false") +
+  String j = "{\"expr\":" + String((int)faceExpression()) + ",\"theme\":" + String((int)faceThemeIndex()) + ",\"talking\":" + (talkActive() ? "true" : "false") +
              ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"bath\":" + (bathActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") + ",\"vol\":" + String(audioVolume()) + ",\"led\":" + String(ledBrightness()) + ",\"sound\":" + (audioBusy() ? "true" : "false") + ",\"lvl\":" + String(audioLvl) + ",\"text\":\"" + text + "\",\"net\":\"" + webJsonEsc(net) + "\",\"ap\":" + (webApMode ? "true" : "false") +
              ",\"ssid\":\"" + (webApMode ? String("") : webJsonEsc(WiFi.SSID())) + "\",\"ip\":\"" + (webApMode ? String("192.168.4.1") : WiFi.localIP().toString()) +
              "\",\"rssi\":" + String(webApMode ? 0 : WiFi.RSSI()) + "}";

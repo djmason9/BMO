@@ -113,7 +113,7 @@ static void webSendState()
   webLastUse = millis();
   String net = webApMode ? String("Hotspot " WEB_AP_SSID " (192.168.4.1)")
                          : WiFi.SSID() + " - " + WiFi.localIP().toString() + " / " WEB_HOST ".local";
-  String j = "{\"expr\":" + String((int)faceExpression()) + ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"cam\":" + (camScreenActive() ? "true" : "false") + ",\"bath\":" + (bathActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") +
+  String j = "{\"expr\":" + String((int)faceExpression()) + ",\"theme\":" + String((int)faceThemeIndex()) + ",\"duel\":" + (duelActive() ? "true" : "false") + ",\"cam\":" + (camScreenActive() ? "true" : "false") + ",\"bath\":" + (bathActive() ? "true" : "false") + ",\"asleep\":" + (bmoIsAsleep() ? "true" : "false") +
              ",\"net\":\"" + webJsonEsc(net) + "\",\"ap\":" + (webApMode ? "true" : "false") +
              ",\"ssid\":\"" + (webApMode ? String("") : webJsonEsc(WiFi.SSID())) + "\",\"ip\":\"" + (webApMode ? String("192.168.4.1") : WiFi.localIP().toString()) +
              "\",\"rssi\":" + String(webApMode ? 0 : WiFi.RSSI()) + "}";

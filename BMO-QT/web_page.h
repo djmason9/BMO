@@ -33,6 +33,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 .tile{background:none;padding:0;text-align:center;font-size:11px;color:#123d34}
 .tile .m{background:#d7ffdc;border-radius:10px;box-shadow:inset 0 0 0 2px #5fb8a5;overflow:hidden;margin-bottom:4px}
 .tile .m svg{display:block;width:100%;height:auto}
+body.glow .scr,body.glow .tile .m{background:#000}
 .tile.on .m{box-shadow:inset 0 0 0 3px #287052,0 0 0 2px #28705255}
 .tile.on{font-weight:700;color:#287052}
 .bathsvg rect{animation:bathbg .7s steps(1) infinite}
@@ -124,7 +125,10 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 <script>
 const NAMES=["Neutral","Smile","Happy","Content","Surprised","Smirk","Sad","Sleepy","Wink","Love","Laugh","Dizzy","Meh","Angry","Shocked","Whistle","Skeptical","Cry","Nervous","Excited","Silly","Delight","Grin","Cheer","Scared","Asleep","D:"];
 // ---- Face drawings (same layout as the device's 160x86 screen) ----
-const I='#0e1a18',F='#287052',T='#eef4ee',G='#64ce80',B='#d7ffdc';
+// Colours per theme, same order as FACE_THEMES in face.h: [ink, mouth inside, teeth, tongue, background, tear]
+// (GLOW draws mouths and tears solid white, like the device)
+const THEMES=[['#0e1a18','#287052','#eef4ee','#64ce80','#d7ffdc','#4d9cff'],['#fff','#fff','#fff','#fff','#000','#fff']];
+let theme=0,[I,F,T,G,B,W]=THEMES[0];
 const L=46,R=114,Y=35,MX=80,MY=58;
 const S=(w=2.4)=>`fill="none" stroke="${I}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 let uid=0;
@@ -141,7 +145,7 @@ const brows=x=>{const d=x<80?1:-1;return `<path d="M${x-7*d} ${Y-7}L${x+7*d} ${Y
 const zig=x=>`<path d="M${x-6} ${Y+17}l3 -2.5l3 2.5l3 -2.5l3 2.5" ${S(1.3)}/>`;
 const shut=x=>`<path d="M${x-7} ${Y}Q${x} ${Y+6} ${x+7} ${Y}" ${S(2.2)}/>`;
 const zzz=()=>`<g fill="${I}" font-family="sans-serif" font-weight="700"><text x="127" y="27" font-size="8">z</text><text x="134" y="18" font-size="11">z</text><text x="143" y="8" font-size="14">Z</text></g>`;
-const tear=x=>`<path d="M${x} ${Y+9}q-3 5 0 7q3 -2 0 -7z" fill="#4d9cff"/>`;
+const tear=x=>`<path d="M${x} ${Y+9}q-3 5 0 7q3 -2 0 -7z" fill="${W}"/>`;
 
 const line=(w,c,dx=0,tilt=0)=>`<path d="M${MX+dx-w} ${MY+tilt}Q${MX+dx} ${MY+c} ${MX+dx+w} ${MY-tilt}" ${S(2.6)}/>`;
 const wave=()=>`<path d="M${MX-15} ${MY}q3.75 -4 7.5 0t7.5 0t7.5 0t7.5 0" ${S(2.4)}/>`;
@@ -193,8 +197,9 @@ const face=i=>{uid=0;return FACES[i]?FACES[i]():''};
 // ---- UI ----
 const big=document.getElementById('big'),grid=document.getElementById('grid');
 let cur=-1,asleep=false;
+const tileFace=i=>face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c');
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='tile';
-  b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c')}</svg></div>${n}`;
+  b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${tileFace(i)}</svg></div>${n}`;
   b.onclick=()=>{setFace(i);api('face?i='+i)};grid.appendChild(b)});
 // Finn's Bath Time: a whole-screen picture rather than a face (tap again to end it).
 // BATH_SVG is the tile (wide, like the other tiles); BATH_BIG is the preview, as on the square screen.
@@ -211,6 +216,9 @@ const CAM_BIG=camSvg(128,128,22,22,6,76,76,44);
 const camTile=document.createElement('button');camTile.className='tile';
 camTile.innerHTML=`<div class="m" style="background:#6c6c6e">${camSvg(160,86,36,28,6,100,46,32)}</div>Camera`;
 camTile.onclick=()=>api('cam');grid.appendChild(camTile);
+// The board's theme changed: redraw the face tiles in its colours (show() redraws the preview)
+function setTheme(n){if(n===theme||!THEMES[n])return;theme=n;[I,F,T,G,B,W]=THEMES[n];document.body.classList.toggle('glow',n===1);
+  NAMES.forEach((_,i)=>grid.children[i].querySelector('svg').innerHTML=tileFace(i))}
 function setFace(i){cur=i;big.innerHTML=face(i);[...grid.children].forEach((b,k)=>b.classList.toggle('on',k==i))}
 function api(p,body){return fetch('/api/'+p,body?{method:'POST',body}:{}).then(r=>r.json()).then(show).catch(()=>{document.getElementById('st').textContent='Can’t reach the face'})}
 // ---- Settings sheet (gear) ----
@@ -238,7 +246,7 @@ function forgetWifi(){if(!confirm('Forget the saved WiFi? BMO will restart as th
   fetch('/wifi',{method:'POST',body:new URLSearchParams({forget:1})}).catch(()=>{});
   $('wMsg').innerHTML='Forgotten. BMO is restarting as the <b>BMO-QT</b> hotspot: join it and open <b>192.168.4.1</b>.'}
 function show(s){lastState=s;if($('sheet').classList.contains('on'))setUI();asleep=!!s.asleep;
-  setFace(s.expr);
+  setTheme(s.theme);setFace(s.expr);
   bathTile.classList.toggle('on',!!s.bath);if(s.bath)big.innerHTML=BATH_BIG;
   camTile.classList.toggle('on',!!s.cam);if(s.cam)big.innerHTML=CAM_BIG;
   document.getElementById('lSleep').textContent=asleep?'Wake':'Sleep';

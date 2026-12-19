@@ -45,6 +45,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 .tile{background:none;padding:0;text-align:center;font-size:11px;color:#123d34}
 .tile .m{background:#d7ffdc;border-radius:10px;box-shadow:inset 0 0 0 2px #5fb8a5;overflow:hidden;margin-bottom:4px}
 .tile .m svg{display:block;width:100%;height:auto}
+body.glow .scr,body.glow .tile .m{background:#000}
 .tile.on .m{box-shadow:inset 0 0 0 3px #287052,0 0 0 2px #28705255}
 .tile.on{font-weight:700;color:#287052}
 .bathsvg rect{animation:bathbg .7s steps(1) infinite}
@@ -162,7 +163,10 @@ const PHRASES=["Hi friend!","Who wants to play video games?","I love you!","Draw
   "BMO chop! If this was a real attack, you would be dead.","Yes Finn, it goes in my butt.","BMO Is Camera!","Welcome, friends. I've been expecting you. Because of my proximity radar."];
 
 // ---- Face drawings (same layout as the device's 160x86 screen) ----
-const I='#0e1a18',F='#287052',T='#eef4ee',G='#64ce80',B='#d7ffdc';
+// Colours per theme, same order as FACE_THEMES in face.h: [ink, mouth inside, teeth, tongue, background, tear]
+// (GLOW draws mouths and tears solid white, like the device)
+const THEMES=[['#0e1a18','#287052','#eef4ee','#64ce80','#d7ffdc','#4d9cff'],['#fff','#fff','#fff','#fff','#000','#fff']];
+let theme=0,[I,F,T,G,B,W]=THEMES[0];
 const L=46,R=114,Y=35,MX=80,MY=58;
 const S=(w=2.4)=>`fill="none" stroke="${I}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 let uid=0;
@@ -179,7 +183,7 @@ const brows=x=>{const d=x<80?1:-1;return `<path d="M${x-7*d} ${Y-7}L${x+7*d} ${Y
 const zig=x=>`<path d="M${x-6} ${Y+17}l3 -2.5l3 2.5l3 -2.5l3 2.5" ${S(1.3)}/>`;
 const shut=x=>`<path d="M${x-7} ${Y}Q${x} ${Y+6} ${x+7} ${Y}" ${S(2.2)}/>`;
 const zzz=()=>`<g fill="${I}" font-family="sans-serif" font-weight="700"><text x="127" y="27" font-size="8">z</text><text x="134" y="18" font-size="11">z</text><text x="143" y="8" font-size="14">Z</text></g>`;
-const tear=x=>`<path d="M${x} ${Y+9}q-3 5 0 7q3 -2 0 -7z" fill="#4d9cff"/>`;
+const tear=x=>`<path d="M${x} ${Y+9}q-3 5 0 7q3 -2 0 -7z" fill="${W}"/>`;
 
 const line=(w,c,dx=0,tilt=0)=>`<path d="M${MX+dx-w} ${MY+tilt}Q${MX+dx} ${MY+c} ${MX+dx+w} ${MY-tilt}" ${S(2.6)}/>`;
 const wave=()=>`<path d="M${MX-15} ${MY}q3.75 -4 7.5 0t7.5 0t7.5 0t7.5 0" ${S(2.4)}/>`;
@@ -233,8 +237,9 @@ const face=i=>{uid=0;return FACES[i]?FACES[i]():''};
 // ---- UI ----
 const big=document.getElementById('big'),grid=document.getElementById('grid'),t=document.getElementById('t');
 let cur=-1,talking=false,tk=0,asleep=false;
+const tileFace=i=>face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c');
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='tile';
-  b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${face(i).replace(/id="c/g,'id="t'+i+'c').replace(/#c/g,'#t'+i+'c')}</svg></div>${n}`;
+  b.innerHTML=`<div class="m"><svg viewBox="22 14 116 62">${tileFace(i)}</svg></div>${n}`;
   b.onclick=()=>{setFace(i);api('face?i='+i)};grid.appendChild(b)});
 // Finn's Bath Time: a whole-screen picture rather than a face (tap again to end it)
 const BATH_SVG=`<svg class="bathsvg" viewBox="0 0 160 86"><rect width="160" height="86" fill="#ed1018"/><g font-family="'DIN Alternate','Arial Black',Arial,sans-serif" font-weight="900" text-anchor="middle" fill="#000"><text x="80" y="38" font-size="26">FINN’S</text><text x="80" y="72" font-size="26" textLength="146" lengthAdjust="spacingAndGlyphs">BATH TIME</text></g></svg>`;
@@ -260,6 +265,9 @@ led.addEventListener('change',()=>{ledDrag=false;ledWant=led.value;ledSend()});
 const pickPhrase=()=>{const p=phr.value;if(!p)return;phr.value='';say(p)};
 phr.addEventListener('input',pickPhrase);phr.addEventListener('change',pickPhrase);
 t.addEventListener('keydown',e=>{if(e.key==='Enter')say()});
+// The board's theme changed: redraw the face tiles in its colours (show() redraws the preview)
+function setTheme(n){if(n===theme||!THEMES[n])return;theme=n;[I,F,T,G,B,W]=THEMES[n];document.body.classList.toggle('glow',n===1);
+  NAMES.forEach((_,i)=>grid.children[i].querySelector('svg').innerHTML=tileFace(i))}
 function setFace(i){cur=i;if(!talking)big.innerHTML=face(i);[...grid.children].forEach((b,k)=>b.classList.toggle('on',k==i))}
 setInterval(()=>{if(!talking)return;tk++;uid=0;big.innerHTML=both(x=>dot(x,5.4,5.8))+TALK[tk%TALK.length]()},140);
 function api(p,body){return fetch('/api/'+p,body?{method:'POST',body}:{}).then(r=>r.json()).then(show).catch(()=>{document.getElementById('st').textContent='Can’t reach the face'})}
@@ -362,7 +370,7 @@ async function say(phrase){
 }
 function stopAll(){sayGen++;au.pause();api('stop')}
 function show(s){lastState=s;if($('sheet').classList.contains('on'))setUI();talking=s.talking;asleep=!!s.asleep;
-  if(s.vol!==undefined&&!volDrag){vol.value=s.vol;volv.textContent=s.vol+'%'}if(s.led!==undefined&&!ledDrag&&!ledBusy){led.value=s.led;ledv.textContent=s.led+'%'}if(s.expr!==cur||!talking)setFace(s.expr);
+  if(s.vol!==undefined&&!volDrag){vol.value=s.vol;volv.textContent=s.vol+'%'}if(s.led!==undefined&&!ledDrag&&!ledBusy){led.value=s.led;ledv.textContent=s.led+'%'}setTheme(s.theme);if(s.expr!==cur||!talking)setFace(s.expr);
   bathTile.classList.toggle('on',!!s.bath);if(s.bath)big.innerHTML=BATH_SVG;
   document.getElementById('lSleep').textContent=asleep?'Wake':'Sleep';
   document.getElementById('st').textContent=s.duel?'Duel in progress!':s.bath?'Finn’s Bath Time!':s.talking?'“'+s.text+'”':asleep?'Sleeping… zzz':NAMES[s.expr];
