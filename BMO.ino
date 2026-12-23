@@ -31,6 +31,8 @@
 #define BREATH_MAX 128 // neutral-face breathing light: brightness at the top of a breath (128 = 50%), both LEDs
 #define BREATH_MIN 0.06f // bottom of a breath, as a share of BREATH_MAX: it never fades out
 #define LED_DIM_MIN 5   // lowest setting of the external LED dimmer (%): it never goes out
+#define FLASH_MS 5000      // colour flash from the phone page: how long it lasts
+#define FLASH_HALF_MS 250  // ... and how long each on / off part is (250 = 2 flashes a second)
 #define PIN_BOOT 9
 #define PIN_SDCS 4
 
@@ -77,6 +79,18 @@ void ledSetBrightness(int pct)
   p.begin("bmo", false);
   p.putUChar("led", pct);
   p.end();
+}
+// Colour flash from the phone page: blinks any colour for FLASH_MS, then moodLed goes back to the mood.
+static bool flashOn = false;
+static uint32_t flashUntil = 0;
+static uint8_t flashR = 0, flashG = 0, flashB = 0;
+void ledFlash(uint32_t rgb) // 0xRRGGBB, as picked on a screen
+{
+  // Screen colours are gamma-coded and the LED is linear: square them so e.g. orange doesn't look yellow
+  auto lin = [](uint8_t v) -> uint8_t { return (v * v + 254) / 255; };
+  flashR = lin(rgb >> 16); flashG = lin(rgb >> 8); flashB = lin(rgb);
+  flashUntil = millis() + FLASH_MS;
+  flashOn = true;
 }
 static void ledLoadBrightness()
 {
@@ -161,6 +175,17 @@ static void moodLed(uint32_t now)
     gain = false;
     break;
   }
+  }
+  if (flashOn) // a colour flash from the phone page covers the mood colour
+  {
+    int32_t left = (int32_t)(flashUntil - now);
+    if (left <= 0) flashOn = false;
+    else
+    {
+      bool lit = ((FLASH_MS - left) / FLASH_HALF_MS) % 2 == 0; // starts lit
+      r = lit ? flashR : 0; gg = lit ? flashG : 0; b = lit ? flashB : 0;
+      gain = false; // the picked colour as it is
+    }
   }
   // LED writes are slow (~ms each): only send changes, at most every 50 ms
   static uint32_t lastAt = 0;

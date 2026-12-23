@@ -38,6 +38,10 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#2f7d6c;ma
 .vol{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:13px;color:#123d34}
 .vol input{flex:1;accent-color:#287052;height:28px}
 .vol b{min-width:38px;text-align:right;font-weight:600}
+.dot{flex:none;position:relative;width:36px;height:36px;padding:0;border-radius:50%;overflow:hidden;cursor:pointer;box-shadow:inset 0 -3px 0 #0003,0 2px 4px #0003}
+.dot.any{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.dot.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.vol .btn{margin-left:auto}
 .phr{display:block;width:100%;margin-top:10px;font:inherit;font-size:15px;color:#0e1a18;padding:11px 40px 11px 16px;border:0;border-radius:22px;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23287052' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;
   box-shadow:inset 0 1px 3px #0002;-webkit-appearance:none;appearance:none}
@@ -148,6 +152,7 @@ body.glow .scr,body.glow .tile .m{background:#000}
 <div class="voice"><button id="snd" onclick="toggleSound()"></button><span id="vmsg"></span><a onclick="api('beep')">Beep</a></div>
 <div class="vol">&#x1F508;<input type="range" id="vol" min="0" max="100" step="5" value="60">&#x1F50A;<b id="volv">60%</b></div>
 <div class="vol">&#x1F4A1;<input type="range" id="led" min="5" max="100" step="5" value="100">&#x2600;&#xFE0F;<b id="ledv">100%</b></div>
+<div class="vol">&#x1F3A8;<button class="dot" style="background:#ff0000" onclick="flashLed('#ff0000')" aria-label="Flash red"></button><button class="dot" style="background:#0000ff" onclick="flashLed('#0000ff')" aria-label="Flash blue"></button><button class="dot" style="background:#00ff00" onclick="flashLed('#00ff00')" aria-label="Flash green"></button><button class="dot" style="background:#ffff00" onclick="flashLed('#ffff00')" aria-label="Flash yellow"></button><label class="dot any"><input type="color" id="fcol" value="#ff0000" aria-label="Pick any flash colour"></label><button class="btn" onclick="flashLed()">Flash</button></div>
 <select class="phr" id="phr"><option value="">Quick phrases…</option></select>
 
 <h2>Faces</h2>
@@ -262,6 +267,11 @@ const led=document.getElementById('led'),ledv=document.getElementById('ledv');le
 function ledSend(){if(ledBusy||ledWant===null)return;const v=ledWant;ledWant=null;ledBusy=true;fetch('/api/led?v='+v).catch(()=>{}).finally(()=>{ledBusy=false;ledSend()})}
 led.addEventListener('input',()=>{ledDrag=true;ledv.textContent=led.value+'%';ledWant=led.value;ledSend()});
 led.addEventListener('change',()=>{ledDrag=false;ledWant=led.value;ledSend()});
+// LED colour flash: a round colour, or any colour from the rainbow picker, flashes for 5 s. The Flash button
+// repeats the last one, which is remembered on this phone
+const fcol=document.getElementById('fcol');fcol.value=localStorage.getItem('flashCol')||'#ff0000';
+function flashLed(c){if(c)fcol.value=c;localStorage.setItem('flashCol',fcol.value);api('flash?c='+fcol.value.slice(1))}
+fcol.addEventListener('change',()=>flashLed());
 const pickPhrase=()=>{const p=phr.value;if(!p)return;phr.value='';say(p)};
 phr.addEventListener('input',pickPhrase);phr.addEventListener('change',pickPhrase);
 t.addEventListener('keydown',e=>{if(e.key==='Enter')say()});

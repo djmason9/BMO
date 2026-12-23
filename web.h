@@ -272,6 +272,11 @@ static void webRoutes()
   });
   // External LED dimmer: v = 0..100, saved
   web.on("/api/led", []() { ledSetBrightness(web.arg("v").toInt()); webSendState(); });
+  // Flash the external LED in any colour for 5 s: c = RRGGBB (hex). Not during a duel, which uses the LED itself
+  web.on("/api/flash", []() {
+    if (web.arg("c").length() == 6 && !duelActive()) ledFlash(strtoul(web.arg("c").c_str(), nullptr, 16));
+    webSendState();
+  });
   // Finn's Bath Time screen: on, or off again if it's already up
   web.on("/api/bath", []() { if (!duelActive()) { if (bathActive()) bathHide(); else { bmoWake(); bathShow(); } } webSendState(); });
   web.on("/api/beep", []() { if (!duelActive()) { talkStop(); audioBeep(880, 300); } webSendState(); });

@@ -150,6 +150,9 @@ WiFi is set up from your phone, not built into the firmware.
 - **LED brightness:** the 💡 slider under the volume dims the external mood LED (GPIO 18), from 5% to 100%.
   It is a percentage of the normal brightness and never turns the LED off. It changes live as you drag and is
   saved on the board.
+- **LED colour flash:** tap red, blue, green or yellow in the 🎨 row, or the rainbow circle to pick any colour. The mood LED
+  flashes it for 5 seconds, then goes back to the mood colour. **Flash** repeats the last one. It follows the 💡 brightness slider and does nothing during a
+  duel. The timing is `FLASH_MS` and `FLASH_HALF_MS` in `BMO.ino`. Also as a URL: `http://bmo.local/api/flash?c=FF8000`.
 - It only ever uses the **free** model (`s3-pro-free`). If the key is wrong or the free limit is reached, the
   face talks silently and the page says why.
 
